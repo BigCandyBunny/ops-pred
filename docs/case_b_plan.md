@@ -73,18 +73,19 @@ apps/case_b.py  thin Streamlit view (audience tabs + a system-level co-sim view)
 - **B5 — View.** `figures` + `pipeline` + `apps/case_b.py` (audience tabs + system co-sim view);
   **governance extension** adding wind/grid clauses. *Exit:* demoable end-to-end like Case A.
 
-## Open decisions (need your call before/at B1 and B3)
+## Resolved decisions (2026-06-01)
 
-1. **PdM target:** binary fault-within-H classification, **RUL regression** with conformal intervals, or
-   **both** (recommended — it's the natural place to finally exercise the prediction-interval machinery).
-2. **System-sim fidelity (B3/B4):** simple energy-balance discrete-time models (fast, transparent,
-   workshop-friendly) vs. higher-fidelity dynamics (your simulation background could push this further —
-   e.g. battery thermal/degradation, HVDC losses, ramp constraints). Recommend starting simple, leaving
-   seams to deepen.
-3. **Governance mapping:** extend the registry with **IEC 61400** (wind turbine) + relevant **grid-code**
-   requirements alongside the existing EU AI Act / NIS2 / IEC 62443 set.
-4. **Scope of (c)+(d):** how much of battery performance and grid transfer is in the demo vs. noted as
-   derived/synthetic — and whether the EMS dispatch is the headline of Case B's "system" story.
+1. **PdM target — BOTH.** Per-component fault-within-`H` classifier (calibrated P) **and** an RUL
+   regressor emitting a point estimate + **conformal prediction interval** at target coverage `1-α`.
+   First real use of `uncertainty.conformal_*`. (B1)
+2. **System-sim fidelity — HIGHER-FIDELITY.** `battery`: SoC + thermal + cycle-ageing/degradation.
+   `grid`: HVDC export losses, ramp-rate limits, and voltage/frequency export constraints. Build with
+   testable seams but model the real dynamics from the start. This is the differentiating depth of
+   Case B. (B3/B4)
+3. **Governance — EXTEND.** Add **IEC 61400** (wind-turbine) and relevant **grid-code** (export /
+   availability) requirements to the registry alongside EU AI Act / NIS2 / IEC 62443. (B5)
+4. **(c)+(d) scope:** the **EMS dispatch** (store/export/curtail) is the headline of Case B's "system"
+   story; battery + grid are full higher-fidelity models (R/S-labelled where derived). (B3/B4)
 
 ## Risks / watch-items (carried from the Case A gate)
 
