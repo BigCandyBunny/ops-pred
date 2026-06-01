@@ -99,6 +99,11 @@ class FailurePredictor:
     def fit(self, X, y, validation_fraction=0.25):
         self.feature_names_ = list(X.columns)
         y = np.asarray(y, dtype=int)
+        if np.unique(y).size < 2:
+            raise ValueError(
+                "training target has a single class; need both fault (1) and "
+                "normal (0) examples to fit a classifier"
+            )
 
         Xtr, Xval, ytr, yval = train_test_split(
             self._frame(X), y, test_size=validation_fraction,
@@ -155,6 +160,11 @@ class FailurePredictor:
     def evaluate(self, X, y):
         self._check_fitted()
         y = np.asarray(y, dtype=int)
+        if np.unique(y).size < 2:
+            raise ValueError(
+                "evaluation target has a single class; AUC is undefined — "
+                "evaluate on data containing both fault and normal examples"
+            )
         proba = self.predict_proba(X)
         preds = (proba >= self.threshold).astype(int)
         return Metrics(

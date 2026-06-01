@@ -71,8 +71,12 @@ assumptions = RoiAssumptions(
 )
 
 # ----------------------------------------------------------------- pipeline
-res = _pipeline(window, step, autonomy_name, min_conf, max_sev, max_cost,
-                allow_irrev, threshold, 0)
+try:
+    res = _pipeline(window, step, autonomy_name, min_conf, max_sev, max_cost,
+                    allow_irrev, threshold, 0)
+except ValueError as exc:
+    st.error(f"Cannot build the demo from the loaded data: {exc}")
+    st.stop()
 
 st.title("Predictive Failure Agent — O&G wells")
 st.caption(
@@ -117,6 +121,11 @@ with expert:
 with decision:
     st.subheader("Autonomy gate timeline")
     st.plotly_chart(res.figures["gate_timeline"], width='stretch')
+    if res.n_decisions < res.n_windows_total:
+        st.caption(
+            f"Showing {res.n_decisions} of {res.n_windows_total} decision windows "
+            "(evenly sampled across the instance)."
+        )
 
     st.subheader("Before / after: reactive vs predictive")
     base, pred = roi_from_assumptions(assumptions)

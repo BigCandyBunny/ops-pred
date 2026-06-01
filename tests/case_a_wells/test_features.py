@@ -120,6 +120,25 @@ def test_missing_columns_rejected():
         make_features(bad, window=3)
 
 
+def test_dead_sensor_does_not_empty_the_feature_matrix():
+    # A fully-absent/dead sensor (all-NaN, as the loader fills it) must not nuke
+    # every row; its feature columns stay NaN (XGBoost tolerates them).
+    df = _frame(20, overrides={"QGL": np.full(20, np.nan)})
+    with pytest.warns(UserWarning, match="(?i)nan|dead|sensor"):
+        feat = make_features(df, window=5)
+    assert len(feat) == 20 - 5 + 1
+    assert feat["QGL__mean"].isna().all()
+    assert feat["P-PDG__mean"].notna().all()
+
+
+def test_all_sensors_dead_raises():
+    df = _frame(10)
+    for s in SENSORS:
+        df[s] = np.nan
+    with pytest.raises(ValueError):
+        make_features(df, window=3)
+
+
 def test_dropna_removes_windows_touching_nan():
     seq = np.arange(10, dtype=float)
     seq[5] = np.nan

@@ -10,6 +10,8 @@ window's end, and labelled with the state at that end, so a classifier learns
 Vectorised with sliding_window_view; consumes the schema and works directly on
 synthetic (or real) 3W frames.
 """
+import warnings
+
 import numpy as np
 import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
@@ -79,7 +81,22 @@ def make_features(df, window=30, step=1, sensors=SENSORS, stats=FEATURE_STATS, d
     if step > 1:
         feat = feat.iloc[::step]
     if dropna:
-        feat = feat.dropna(subset=feature_names(sensors, stats))
+        names = feature_names(sensors, stats)
+        # A fully dead/absent sensor (all-NaN, as the loader fills it) must not
+        # drop every row. Only require non-NaN on "live" columns; leave dead
+        # columns NaN (XGBoost handles them) and surface them.
+        dead = [c for c in names if feat[c].isna().all()]
+        live = [c for c in names if c not in dead]
+        if not live:
+            raise ValueError("all sensors are entirely NaN; no usable features")
+        if dead:
+            dead_sensors = sorted({c.split("__")[0] for c in dead})
+            warnings.warn(
+                f"dead/absent sensors (all-NaN features): {dead_sensors}; "
+                "their feature columns are left NaN",
+                UserWarning, stacklevel=2,
+            )
+        feat = feat.dropna(subset=live)
     return feat.reset_index(drop=True)
 
 

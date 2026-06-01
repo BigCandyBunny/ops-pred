@@ -46,6 +46,13 @@ def test_pipeline_produces_gated_decisions_and_drift():
     assert res.top_feature in res.feature_names
 
 
+def test_pipeline_surfaces_decision_window_counts():
+    res = build_case_a(root="data/raw/__absent__", seed=0, max_decisions=40)
+    assert res.n_decisions == len(res.decisions)
+    assert res.n_decisions <= 40
+    assert res.n_windows_total >= res.n_decisions  # truncation is visible
+
+
 def test_roi_flows_through_with_custom_assumptions():
     res = build_case_a(root="data/raw/__absent__", seed=0,
                        assumptions=RoiAssumptions(detection_rate=0.9))

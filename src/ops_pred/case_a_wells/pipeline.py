@@ -42,6 +42,8 @@ class CaseAResult:
     audit: object = None
     feature_names: list = field(default_factory=list)
     top_feature: str = ""
+    n_decisions: int = 0          # decisions actually evaluated/shown
+    n_windows_total: int = 0      # total feature windows on the instance
 
 
 def build_case_a(root=DATA_ROOT, *, window=30, step=10,
@@ -126,4 +128,6 @@ def build_case_a(root=DATA_ROOT, *, window=30, step=10,
         audit=audit,
         feature_names=list(X_all.columns),
         top_feature=top_feature,
+        n_decisions=len(decisions),
+        n_windows_total=len(X_inst),
     )

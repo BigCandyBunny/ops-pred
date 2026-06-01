@@ -36,6 +36,19 @@ def test_predict_before_fit_raises():
         FailurePredictor().predict(X)
 
 
+def test_fit_rejects_single_class_data():
+    import pandas as pd
+    X, _ = _dataset(seed=1)
+    with pytest.raises(ValueError, match="(?i)single class|both classes|one class"):
+        FailurePredictor().fit(X, pd.Series([0] * len(X)))
+
+
+def test_evaluate_rejects_single_class_target(trained):
+    model, (Xte, _) = trained
+    with pytest.raises(ValueError, match="(?i)single class|both classes|one class"):
+        model.evaluate(Xte, [0] * len(Xte))
+
+
 def test_fit_is_chainable_and_sets_state():
     X, y = _dataset(seed=1)
     m = FailurePredictor(random_state=0)

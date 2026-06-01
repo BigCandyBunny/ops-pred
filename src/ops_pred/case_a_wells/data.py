@@ -79,6 +79,11 @@ def _normalize_label(df, label_column):
 def load_instance(path, label_column=LABEL_COL, dropna_labels=True, validate=True):
     """Load one parquet instance and normalise it to the schema."""
     raw = pd.read_parquet(path)
+    # Promote a meaningful index (datetime timestamp, or a named label index) to a
+    # column so timestamp/label normalisation can find it; leave a default
+    # RangeIndex alone.
+    if raw.index.name is not None or isinstance(raw.index, pd.DatetimeIndex):
+        raw = raw.reset_index()
     raw = _normalize_timestamp(raw)
     raw = _normalize_label(raw, label_column)
 

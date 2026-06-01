@@ -95,6 +95,20 @@ def test_load_instance_drops_nan_label_rows(tmp_path):
     assert df[LABEL_COL].dtype.kind == "i"  # coerced to int once clean
 
 
+def test_load_instance_handles_label_as_index(tmp_path):
+    # a parquet where timestamp is a column but `class` is the (named) index
+    n = 10
+    df = pd.DataFrame({
+        TIMESTAMP: pd.date_range("2024-01-01", periods=n, freq="s"),
+        **{s: np.arange(n, dtype=float) for s in SENSORS},
+    }).set_index(pd.Index([3] * n, name=LABEL_COL))
+    path = tmp_path / "label_idx.parquet"
+    df.to_parquet(path)
+    out = load_instance(path)
+    assert list(out.columns) == list(REQUIRED_COLUMNS)
+    assert (out[LABEL_COL] == 3).all()
+
+
 def test_load_instance_renames_label_column(tmp_path):
     path = _write_fake_3w(tmp_path, 6, label_column="label")
     df = load_instance(path, label_column="label")
