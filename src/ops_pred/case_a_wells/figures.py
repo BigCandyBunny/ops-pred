@@ -11,13 +11,12 @@ Grouped by audience:
 Two pure helpers (:func:`fault_regions`, :func:`roi_summary`) carry the logic and
 are unit-tested directly.
 """
-from dataclasses import dataclass
-
 import numpy as np
 import plotly.graph_objects as go
 
 from ..trust.drift import DriftBand
 from ..trust.uncertainty import reliability_bins
+from .roi import RoiMetrics, roi_summary  # re-exported for callers/tests
 from .schema import LABEL_COL, SENSORS, TIMESTAMP
 
 # shared palette
@@ -28,13 +27,6 @@ _BAND_COLOR = {
 }
 _TRANSIENT_FILL = "rgba(255,127,14,0.15)"   # transient regions (class+100)
 _FAULT_FILL = "rgba(214,39,40,0.15)"        # steady-fault regions
-
-
-@dataclass(frozen=True)
-class RoiMetrics:
-    downtime_hours: float
-    false_alarm_rate: float
-    annual_cost_eur: float
 
 
 # --------------------------------------------------------------- pure helpers
@@ -54,18 +46,6 @@ def fault_regions(labels):
         regions.append((i, j, int(v)))
         i = j + 1
     return regions
-
-
-def roi_summary(baseline, predictive):
-    """Reactive-vs-predictive deltas: avoided downtime, false-alarm change, savings."""
-    savings = baseline.annual_cost_eur - predictive.annual_cost_eur
-    pct = (savings / baseline.annual_cost_eur * 100.0) if baseline.annual_cost_eur else 0.0
-    return {
-        "downtime_avoided_hours": baseline.downtime_hours - predictive.downtime_hours,
-        "false_alarm_delta": predictive.false_alarm_rate - baseline.false_alarm_rate,
-        "annual_savings_eur": savings,
-        "savings_pct": pct,
-    }
 
 
 def _add_fault_shading(fig, timestamps, labels):

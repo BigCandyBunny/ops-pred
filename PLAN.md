@@ -53,6 +53,6 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] agent (perceive->reason->act: prediction+SHAP -> autonomy gate -> audit; drift escalation)
   - [x] figures (Plotly, UI-agnostic: sensor stream, feature trend, SHAP, reliability, drift, gate timeline, ROI)
   - [x] data loader (real 3W parquet -> schema; NaN/missing-sensor tolerant; synthetic fallback)
-- [ ] Case A Streamlit app + before/after ROI
+- [x] Case A Streamlit app + before/after ROI (3 audience tabs; sidebar guardrails + live ROI; `uv run streamlit run apps/case_a.py`)
 - [ ] Case B (full system)
 - [ ] Deploy / homepage artifact (TBD)
