@@ -10,3 +10,6 @@ data/cache
 .streamlit/secrets.toml
 .DS_Store
 models/*.json
+
+# code-challenge / agent scratch worktrees
+.claude/worktrees/

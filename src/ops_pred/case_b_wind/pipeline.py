@@ -77,6 +77,7 @@ class CaseBResult:
     top_feature: str = ""
     trained_components: tuple = ()
     rep_turbine: str = ""
+    metrics_are_held_out: bool = True   # False when no turbine-disjoint split was possible
     n_decisions: int = 0
     n_windows_total: int = 0
 
@@ -88,6 +89,33 @@ def _representative_turbine(features, candidates):
     if len(counts):
         return str(counts.index[0])
     return str(candidates[0])
+
+
+def _pre_failure_turbines(features):
+    """Turbines that actually have pre-failure windows (sorted)."""
+    pre = features[features[HEALTH_STATE_COL] == HealthState.PRE_FAILURE.value]
+    failing = set(pre[TURBINE_COL].unique())
+    return [t for t in sorted(features[TURBINE_COL].unique()) if t in failing]
+
+
+def _choose_test_turbines(features, configured):
+    """Pick held-out turbines that *have failures* while leaving failures in train.
+
+    A held-out turbine with no logged failures yields empty per-component metrics
+    (the demo's central claim silently blank). Prefer the configured test turbines
+    when they fail and the train side still has a failing turbine; otherwise hold out
+    one failing turbine; if only one turbine ever fails, return () — there's no honest
+    held-out split, so the caller trains and shows in-sample.
+    """
+    present = set(features[TURBINE_COL].unique())
+    failing = _pre_failure_turbines(features)
+    fail_set = set(failing)
+    cfg = tuple(t for t in configured if t in present and t in fail_set)
+    if cfg and (fail_set - set(cfg)):
+        return cfg
+    if len(failing) >= 2:
+        return (failing[-1],)
+    return ()
 
 
 def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
@@ -105,15 +133,14 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
     labelled = label_scada(filter_operational(scada), log, horizon_hours=horizon_hours)
     features = make_features(labelled, window=window, step=step)
 
-    # -- turbine-disjoint split (honest held-out) --------------------------
-    test_ids = tuple(t for t in _SYNTH_TEST_TURBINES
-                     if t in set(features[TURBINE_COL].unique()))
-    if not test_ids:  # real data with unknown ids: hold out the last turbine
-        all_ids = sorted(features[TURBINE_COL].unique())
-        test_ids = (all_ids[-1],) if len(all_ids) > 1 else tuple(all_ids)
-    train_feat, test_feat = split_by_turbine(features, test_ids)
-    if len(train_feat) == 0:  # single-turbine dataset: train and show on the same data
+    # -- turbine-disjoint split (honest held-out), choosing a failing held-out --
+    test_ids = _choose_test_turbines(features, _SYNTH_TEST_TURBINES)
+    held_out = bool(test_ids)
+    if held_out:
+        train_feat, test_feat = split_by_turbine(features, test_ids)
+    else:  # no honest held-out split available -> train and show in-sample
         train_feat = test_feat = features
+        test_ids = tuple(features[TURBINE_COL].unique())
 
     # -- prognostics: classifier on the turbine split (leakage-sensitive) --
     classifier = PreFailureClassifier(random_state=seed).fit(train_feat)
@@ -227,6 +254,7 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
         top_feature=top_feature,
         trained_components=classifier.trained_components_,
         rep_turbine=rep,
+        metrics_are_held_out=held_out,
         n_decisions=len(agent_decisions),
         n_windows_total=len(X_rep),
     )

@@ -14,6 +14,26 @@ import pytest
 from ops_pred.case_b_wind.schema import Provenance
 from ops_pred.case_b_wind.battery import Battery, BatteryParams, BatteryState
 
+
+# --------------------------------------------------------------- guard rails
+@pytest.mark.parametrize("bad", [
+    dict(capacity_kwh=0.0), dict(charge_efficiency=0.0), dict(charge_efficiency=1.5),
+    dict(discharge_efficiency=0.0), dict(cycle_life=0.0),
+    dict(thermal_mass_kwh_per_c=0.0), dict(soc_min=0.9, soc_max=0.5),
+    dict(max_charge_kw=-1.0), dict(eol_fade=1.0),
+])
+def test_battery_params_reject_degenerate_values(bad):
+    with pytest.raises(ValueError):
+        BatteryParams(**bad)
+
+
+def test_battery_step_rejects_non_finite_request():
+    b = Battery()
+    s0 = b.initial_state(soc=0.5)
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError):
+            b.step(s0, request_kw=bad, dt_h=1.0 / 6.0)
+
 DT = 1.0 / 6.0  # 10-minute step, hours
 
 

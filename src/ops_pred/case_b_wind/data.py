@@ -26,6 +26,7 @@ from .schema import (
     Component,
     HealthState,
     label_from_ttf,
+    missing_columns,
     DEFAULT_HORIZON_HOURS,
 )
 from .synthetic import synthetic_farm
@@ -125,6 +126,14 @@ def load_real(root=DATA_ROOT_WIND):
     """Load canonical (scada, logbook) parquet from ``root``."""
     scada_files = find_scada(root)
     scada = pd.concat([pd.read_parquet(f) for f in scada_files], ignore_index=True)
+    missing = missing_columns(scada.columns)
+    if missing:
+        raise ValueError(
+            f"real SCADA parquet is missing canonical columns {list(missing)}; "
+            "alias the EDP raw column names to the canonical schema "
+            "(timestamp, turbine_id, wind_speed, power, …) before loading. "
+            "See ops_pred.case_b_wind.schema.REQUIRED_COLUMNS."
+        )
     scada = scada[list(REQUIRED_COLUMNS)]
     log_path = _find_logbook(root)
     logbook = (pd.read_parquet(log_path) if log_path is not None

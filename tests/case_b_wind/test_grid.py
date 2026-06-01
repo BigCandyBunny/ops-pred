@@ -22,6 +22,31 @@ def grid():
     return Grid(GridParams())
 
 
+# --------------------------------------------------------------- guard rails
+@pytest.mark.parametrize("bad", [
+    dict(export_capacity_kw=0.0), dict(freq_zero_hz=0.0), dict(voltage_zero_pu=0.0),
+    dict(converter_loss_frac=1.0), dict(max_ramp_kw_per_step=-1.0),
+])
+def test_grid_params_reject_degenerate_values(bad):
+    with pytest.raises(ValueError):
+        GridParams(**bad)
+
+
+def test_grid_step_rejects_non_finite_inputs(grid):
+    with pytest.raises(ValueError):
+        grid.step(float("nan"), DT, NOMINAL, 0.0)
+    with pytest.raises(ValueError):
+        grid.step(500.0, DT, GridConditions(frequency_hz=float("nan")), 0.0)
+    with pytest.raises(ValueError):
+        grid.step(500.0, DT, NOMINAL, float("inf"))
+
+
+def test_negative_prev_export_does_not_produce_negative_export(grid):
+    step = grid.step(500.0, DT, NOMINAL, prev_export_kw=-1e6)
+    assert step.accepted_kw >= 0.0
+    assert step.delivered_kw >= 0.0
+
+
 # -------------------------------------------------------- losses + conservation
 def test_delivered_plus_loss_equals_accepted(grid):
     step = grid.step(2000.0, dt_h=DT, conditions=NOMINAL, prev_export_kw=2000.0)

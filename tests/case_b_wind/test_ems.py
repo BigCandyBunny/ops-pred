@@ -104,6 +104,29 @@ def test_large_risk_curtailment_requires_human_and_falls_back(models):
     assert d.dispatch.export_setpoint == pytest.approx(2000.0)  # safe fallback held export
 
 
+def test_non_finite_risk_fails_safe_to_protection(models):
+    # A NaN/inf risk must not silently disable the de-risk-export protection;
+    # it fails *safe* to maximum protection (curtail), which then needs a human.
+    ems = _ems(models, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=Guardrails())
+    battery, _ = models
+    for bad in (float("nan"), float("inf")):
+        d = ems.step(turbine_kw=2500.0, export_demand_kw=2000.0,
+                     battery_state=battery.initial_state(soc=0.5), prev_export_kw=2000.0,
+                     pdm_risk=bad, conditions=NOMINAL)
+        assert d.action.kind == "curtail_export"
+        assert d.proposed.export_setpoint < 2000.0
+        assert d.executed is False and d.requires_human is True
+
+
+def test_run_rejects_mismatched_series_lengths(models):
+    battery, _ = models
+    ems = _ems(models)
+    with pytest.raises(ValueError):
+        ems.run(turbine_kw=[1000.0, 1100.0, 1200.0], export_demand_kw=1200.0,
+                pdm_risk=[0.1, 0.2],  # one short
+                initial_state=battery.initial_state(soc=0.5), conditions=NOMINAL)
+
+
 def test_significant_drift_blocks_autonomous_execution(models):
     battery, _ = models
     ems = _ems(models, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=PERMISSIVE)

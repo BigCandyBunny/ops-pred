@@ -59,6 +59,25 @@ def test_energy_is_conserved_for_arbitrary_setpoints(models):
         prev_export = step.grid.accepted_kw
 
 
+def test_cosim_rejects_non_finite_inputs(models):
+    battery, grid = models
+    s = battery.initial_state(soc=0.5)
+    with pytest.raises(ValueError):
+        cosim_step(float("nan"), 0.0, 500.0, battery, s, grid, 0.0, dt_h=DT, conditions=NOMINAL)
+    with pytest.raises(ValueError):
+        cosim_step(1000.0, float("inf"), 500.0, battery, s, grid, 0.0, dt_h=DT, conditions=NOMINAL)
+    with pytest.raises(ValueError):
+        cosim_step(1000.0, 0.0, float("nan"), battery, s, grid, 0.0, dt_h=DT, conditions=NOMINAL)
+
+
+def test_negative_turbine_is_treated_as_zero_generation_and_conserves(models):
+    battery, grid = models
+    s = battery.initial_state(soc=0.5)
+    step = cosim_step(-500.0, 0.0, 200.0, battery, s, grid, 0.0, dt_h=DT, conditions=NOMINAL)
+    assert step.turbine_kw == 0.0                       # parked/motoring -> no generation
+    assert _balance_residual(0.0, step) == pytest.approx(0.0, abs=1e-6)
+
+
 def test_limits_respected_end_to_end(models):
     battery, grid = models
     bstate = battery.initial_state(soc=0.5)

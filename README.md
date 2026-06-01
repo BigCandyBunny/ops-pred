@@ -6,7 +6,9 @@ gated by a staged human-oversight ladder, and written to a tamper-evident audit 
 EU AI Act / NIS2 / IEC 62443 requirements.
 
 - **Case A — Predictive Failure Agent (O&G wells)** on the Petrobras **3W** dataset. *(complete)*
-- **Case B — Offshore-wind energy system** (Hywind Tampen scenario). *(planned)*
+- **Case B — Offshore-wind energy system** (Hywind Tampen scenario): PdM (per-component
+  pre-failure classifier + conformal RUL), a gated failure-handling agent, and a
+  higher-fidelity battery + grid co-simulation under a gated energy-management controller. *(complete)*
 
 ## Architecture principle
 
@@ -37,7 +39,8 @@ tests/            # pytest, TDD-first
 
 ```bash
 uv sync --frozen                       # install pinned deps from uv.lock
-uv run streamlit run apps/case_a.py    # launch the Case A demo
+uv run streamlit run apps/case_a.py    # launch the Case A demo (O&G wells)
+uv run streamlit run apps/case_b.py    # launch the Case B demo (offshore wind)
 uv run pytest -q                       # run the test suite
 ```
 
@@ -58,6 +61,21 @@ Case A runs **with or without** the real dataset:
 
 The real 3W dataset (Petrobras) is large and **not** committed; `data/raw/` is gitignored.
 Refs: [petrobras/3W](https://github.com/petrobras/3W), [3W Dataset 2.0.0 (arXiv:2507.01048)](https://arxiv.org/abs/2507.01048).
+
+Case B runs the same way:
+
+- **No data present →** a deterministic **synthetic** wind farm (4 turbines, injected
+  component degradation + a failure logbook) so the demo runs immediately (`Data source: synthetic`).
+- **Real data →** drop canonical-column parquet under `data/raw_wind/` as `scada*.parquet`
+  (10-min SCADA) plus a `logbook*.parquet` (failure-start timestamps per component). EDP's
+  native column names **must be aliased first** to the canonical schema — `timestamp`,
+  `turbine_id`, and the curated signals (`wind_speed`, `power`, `rotor_rpm`,
+  `gearbox_oil_temp`, … see `ops_pred.case_b_wind.schema.REQUIRED_COLUMNS`). Loading an
+  un-aliased file raises a clear error naming the missing columns. For honest held-out PdM
+  metrics, include turbines whose logbook actually contains failures.
+
+The EDP Open Data is **not** committed; `data/raw_wind/` is gitignored.
+Refs: [EDP Open Data](https://www.edp.com/en/innovation/open-data), OpenWindSCADA.
 
 ## Notes & limitations
 

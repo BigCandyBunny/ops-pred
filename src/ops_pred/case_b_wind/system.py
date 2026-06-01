@@ -15,6 +15,7 @@ physics it runs on. ``simulate`` rolls the step over a series of inputs.
 Bus sign convention: charging draws from the bus, discharging feeds it, so the power
 available to export is ``turbine_kw - battery.power_kw``. Provenance "S".
 """
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -41,6 +42,12 @@ def cosim_step(turbine_kw, battery_setpoint_kw, export_setpoint_kw,
                dt_h, conditions=None, ambient_c=15.0):
     """Propagate one dispatch through battery + grid; return the full energy balance."""
     conditions = conditions or GridConditions()
+    if not (math.isfinite(turbine_kw) and math.isfinite(battery_setpoint_kw)
+            and math.isfinite(export_setpoint_kw)):
+        raise ValueError("turbine_kw and setpoints must all be finite")
+    # negative active power (a parked/motoring turbine) is treated as zero generation
+    # for the export-only system, keeping the energy balance exact and explicit.
+    turbine_kw = max(0.0, turbine_kw)
 
     # No grid import: the battery can only charge from generation, so a charge
     # setpoint is capped at the turbine's current output (discharge is unaffected).

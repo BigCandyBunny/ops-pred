@@ -88,8 +88,16 @@ class EnergyManagementSystem:
         self.curtail_threshold = curtail_threshold
 
     # -- reason (dispatch policy) --------------------------------------------
+    @staticmethod
+    def _safe_risk(pdm_risk):
+        """Normalise risk to [0, 1]; a non-finite (NaN/inf) risk fails *safe* to
+        maximum protection (1.0) rather than silently disabling de-risking."""
+        if not math.isfinite(pdm_risk):
+            return 1.0
+        return min(1.0, max(0.0, pdm_risk))
+
     def _propose(self, turbine_kw, export_demand_kw, state, pdm_risk):
-        risk = min(1.0, max(0.0, pdm_risk))
+        risk = self._safe_risk(pdm_risk)
         p = self.battery.params
         export_sp = max(0.0, export_demand_kw * (1.0 - self.risk_export_derate * risk))
         batt_sp = turbine_kw - export_sp  # +charge surplus / -discharge deficit
@@ -145,8 +153,9 @@ class EnergyManagementSystem:
     def step(self, *, turbine_kw, export_demand_kw, battery_state, prev_export_kw,
              pdm_risk=0.0, component=None, conditions=None, drift_band=DriftBand.STABLE):
         conditions = conditions or GridConditions()
-        proposed = self._propose(turbine_kw, export_demand_kw, battery_state, pdm_risk)
-        action = self._classify(proposed, export_demand_kw, pdm_risk)
+        risk = self._safe_risk(pdm_risk)  # NaN/inf -> max protection, recorded as such
+        proposed = self._propose(turbine_kw, export_demand_kw, battery_state, risk)
+        action = self._classify(proposed, export_demand_kw, risk)
         gate = self._gate(action, drift_band)
 
         executed = gate.decision is Decision.EXECUTE
@@ -160,7 +169,7 @@ class EnergyManagementSystem:
         )
         decision = EMSDecision(
             turbine_kw=turbine_kw,
-            pdm_risk=pdm_risk,
+            pdm_risk=risk,
             component=component,
             proposed=proposed,
             dispatch=applied,
@@ -182,6 +191,16 @@ class EnergyManagementSystem:
         """Roll :meth:`step` over equal-length series, carrying state + export forward."""
         turbine = np.asarray(turbine_kw, dtype=float)
         n = len(turbine)
+
+        # any sequence-typed argument must match the turbine series length; a scalar
+        # broadcasts. Validate up front so a short series fails clearly (not mid-loop
+        # with an IndexError and a half-built audit chain).
+        for name, seq in (("export_demand_kw", export_demand_kw), ("pdm_risk", pdm_risk),
+                          ("components", components), ("conditions", conditions),
+                          ("drift_band", drift_band)):
+            if isinstance(seq, (list, tuple, np.ndarray)) and len(seq) != n:
+                raise ValueError(
+                    f"{name} has length {len(seq)} but turbine_kw has length {n}")
 
         def _at(seq, i, default):
             if seq is None:

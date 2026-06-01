@@ -72,13 +72,28 @@ st.caption(
 )
 
 # headline metrics: best-component AUC, RUL coverage, energy delivered
-best_auc = max((m.auc for m in res.classifier_metrics.values()), default=float("nan"))
+metric_scope = "held-out" if res.metrics_are_held_out else "in-sample"
 c1, c2, c3 = st.columns(3)
-c1.metric("Best component AUC (held-out)", f"{best_auc:.3f}")
+if res.classifier_metrics:
+    best_auc = max(m.auc for m in res.classifier_metrics.values())
+    c1.metric(f"Best component AUC ({metric_scope})", f"{best_auc:.3f}")
+else:
+    c1.metric("Best component AUC", "n/a")
 c2.metric("RUL band coverage", f"{res.rul_metrics.coverage:.0%}",
           f"MAE {res.rul_metrics.mae:.0f} h")
 c3.metric("Energy delivered onshore", f"{res.energy['delivered'] / 1000:.1f} MWh",
           f"curtailed {res.energy['curtailed'] / 1000:.1f} MWh")
+if not res.classifier_metrics:
+    st.warning(
+        f"Held-out turbine **{res.rep_turbine}** has no logged failures, so there are "
+        "no per-component metrics to show. With real data, choose a turbine that has "
+        "failures in its logbook."
+    )
+elif not res.metrics_are_held_out:
+    st.info(
+        "Only one turbine in this dataset has logged failures, so no turbine-disjoint "
+        "held-out split was possible — the metrics below are **in-sample** (optimistic)."
+    )
 
 engineer, expert, system = st.tabs(
     ["🛠 Engineer", "🔬 Domain expert", "📊 Decision-maker / System"]
@@ -139,8 +154,18 @@ with system:
 
     st.subheader("Governance — conformance coverage")
     gov = res.governance
-    st.progress(gov.coverage_ratio,
-                text=f"{gov.coverage_ratio:.0%} of mapped requirements covered")
+    n_reqs = len(gov.covered) + len(gov.uncovered)
+    st.progress(
+        gov.coverage_ratio,
+        text=(f"{gov.coverage_ratio:.0%} of {n_reqs} mapped requirements across "
+              f"{len(gov.by_framework)} frameworks covered"),
+    )
+    st.caption(
+        "Scope = the frameworks this wind system operates under (EU AI Act, NIS2, "
+        "IEC 62443, IEC 61400, grid code). IEC 62443 **SR 2.12 (non-repudiation)** is "
+        "deliberately *not* claimed: the audit chain is unkeyed/tamper-evident, not "
+        "signed — so it is excluded from the registry rather than counted as covered."
+    )
     st.dataframe(
         pd.DataFrame(
             [(fw.value, cov, total) for fw, (cov, total) in gov.by_framework.items()],

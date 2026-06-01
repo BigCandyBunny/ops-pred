@@ -13,6 +13,7 @@ and what arrives onshore, after, in priority order:
 
 The binding constraint is reported for traceability. Pure, UI-agnostic, provenance "S".
 """
+import math
 from dataclasses import dataclass
 
 from .schema import Provenance
@@ -34,6 +35,24 @@ class GridParams:
     nominal_voltage_pu: float = 1.0
     voltage_band_pu: float = 0.10
     voltage_zero_pu: float = 0.10              # pu beyond the band where export -> 0
+
+    def __post_init__(self):
+        if self.export_capacity_kw <= 0:
+            raise ValueError(f"export_capacity_kw must be > 0, got {self.export_capacity_kw}")
+        if not 0.0 <= self.converter_loss_frac < 1.0:
+            raise ValueError(f"converter_loss_frac must be in [0, 1), got {self.converter_loss_frac}")
+        if not 0.0 <= self.resistive_loss_frac_at_rated < 1.0:
+            raise ValueError("resistive_loss_frac_at_rated must be in [0, 1)")
+        if self.converter_loss_frac + self.resistive_loss_frac_at_rated >= 1.0:
+            raise ValueError("combined converter + resistive loss at rated must be < 1")
+        if self.max_ramp_kw_per_step < 0:
+            raise ValueError("max_ramp_kw_per_step must be >= 0")
+        if self.freq_band_hz < 0 or self.voltage_band_pu < 0:
+            raise ValueError("frequency/voltage bands must be >= 0")
+        if self.freq_zero_hz <= 0:
+            raise ValueError(f"freq_zero_hz must be > 0, got {self.freq_zero_hz}")
+        if self.voltage_zero_pu <= 0:
+            raise ValueError(f"voltage_zero_pu must be > 0, got {self.voltage_zero_pu}")
 
 
 @dataclass(frozen=True)
@@ -84,7 +103,13 @@ class Grid:
 
     def step(self, request_kw, dt_h, conditions, prev_export_kw, max_export_kw=None):
         p = self.params
+        if not (math.isfinite(request_kw) and math.isfinite(prev_export_kw)
+                and math.isfinite(conditions.frequency_hz)
+                and math.isfinite(conditions.voltage_pu)):
+            raise ValueError("grid.step inputs (request, prev_export, frequency, "
+                             "voltage) must all be finite")
         request = max(0.0, request_kw)
+        prev_export_kw = max(0.0, prev_export_kw)  # a negative seed can't drive export
         ceiling, ceiling_label = self._availability(conditions)
         # bus-supply ceiling (co-sim): can't export more power than is on the bus.
         # Like a curtailment, this is a hard limit and overrides the ramp-down rate.

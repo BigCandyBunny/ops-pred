@@ -98,6 +98,21 @@ def test_data_source_reflects_availability(tmp_path):
 
 
 # ----------------------------------------------------------------- real parquet path
+def test_load_real_raises_clear_error_on_unaliased_columns(tmp_path):
+    # real EDP parquet still carrying native column names -> a helpful ValueError
+    # naming the missing canonical columns, not an opaque KeyError on stage.
+    raw = pd.DataFrame({
+        "Grd_Prod_Pwr_Avg": [1500.0],
+        "Amb_WindSpeed_Avg": [9.0],
+        TIMESTAMP: [pd.Timestamp("2017-01-01")],
+        TURBINE_COL: ["T01"],
+    })
+    raw.to_parquet(tmp_path / "scada.parquet")
+    assert is_real_data_available(tmp_path) is True
+    with pytest.raises(ValueError, match="(?i)canonical|alias|missing"):
+        load_or_synthetic(tmp_path)
+
+
 def test_load_real_parquet_pair(tmp_path):
     scada, log = synthetic_farm(turbines=("T01", "T06"), days=3, seed=4)
     scada.to_parquet(tmp_path / "scada.parquet")

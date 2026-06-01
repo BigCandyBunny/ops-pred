@@ -140,7 +140,17 @@ with decision:
 
     st.subheader("Governance — conformance coverage")
     gov = res.governance
-    st.progress(gov.coverage_ratio, text=f"{gov.coverage_ratio:.0%} of mapped requirements covered")
+    n_reqs = len(gov.covered) + len(gov.uncovered)
+    st.progress(
+        gov.coverage_ratio,
+        text=(f"{gov.coverage_ratio:.0%} of {n_reqs} mapped requirements across "
+              f"{len(gov.by_framework)} frameworks covered"),
+    )
+    st.caption(
+        "Scope = the frameworks this O&G well system operates under (EU AI Act, NIS2, "
+        "IEC 62443); wind/grid-code clauses are out of scope. IEC 62443 SR 2.12 "
+        "(non-repudiation) is deliberately not claimed (unkeyed audit chain)."
+    )
     st.dataframe(
         pd.DataFrame(
             [(r.framework.value, r.clause, r.title) for r in gov.covered],

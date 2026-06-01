@@ -5,13 +5,45 @@ gated EMS co-sim -> figures -> governance, returning a CaseBResult the Streamlit
 displays. This is the seam that smoke-tests the whole Case B flow without a browser:
 models train on a turbine-disjoint split and everything is shown on a held-out turbine.
 """
+import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
-from ops_pred.case_b_wind.pipeline import CaseBResult, build_case_b
-from ops_pred.case_b_wind.schema import Component
+from ops_pred.case_b_wind.pipeline import (
+    CaseBResult,
+    build_case_b,
+    _choose_test_turbines,
+)
+from ops_pred.case_b_wind.data import HEALTH_STATE_COL
+from ops_pred.case_b_wind.schema import TURBINE_COL, Component, HealthState
 from ops_pred.case_b_wind.model import RULMetrics
 from ops_pred.trust.governance import ComplianceReport, Framework
+
+_PRE = HealthState.PRE_FAILURE.value
+_OK = HealthState.HEALTHY.value
+
+
+def _feat(rows):
+    """Minimal frame with turbine_id + health_state for the split helper."""
+    return pd.DataFrame({TURBINE_COL: [t for t, _ in rows],
+                         HEALTH_STATE_COL: [s for _, s in rows]})
+
+
+# -------------------------------------------------- held-out turbine selection
+def test_choose_test_turbines_prefers_configured_failing_and_keeps_train_failing():
+    feat = _feat([("T01", _PRE), ("T02", _PRE), ("T03", _PRE), ("T04", _PRE)])
+    assert _choose_test_turbines(feat, ("T03", "T04")) == ("T03", "T04")
+
+
+def test_choose_test_turbines_holds_out_a_failing_turbine_when_config_absent():
+    # configured ids don't fail here; fall back to a failing one, keep a failing in train
+    feat = _feat([("T01", _PRE), ("T02", _PRE), ("T05", _OK)])
+    assert _choose_test_turbines(feat, ("T03", "T04")) == ("T02",)
+
+
+def test_choose_test_turbines_empty_when_only_one_failing_turbine():
+    feat = _feat([("T01", _PRE), ("T02", _OK), ("T03", _OK)])
+    assert _choose_test_turbines(feat, ("T03", "T04")) == ()
 
 FIGURE_KEYS = {
     "power_curve", "degradation_trend", "shap_drivers", "rul_band",
@@ -28,6 +60,8 @@ def test_falls_back_to_synthetic_and_assembles(result):
     assert isinstance(result, CaseBResult)
     assert result.data_source == "synthetic"
     assert result.rep_turbine in ("T03", "T04")        # a held-out turbine
+    assert result.metrics_are_held_out is True
+    assert result.classifier_metrics                   # non-empty held-out metrics
 
 
 def test_all_eight_figures_are_plotly_objects(result):

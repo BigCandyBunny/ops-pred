@@ -17,6 +17,7 @@ start), integrated one time step at a time:
 
 Pure (math only), UI-agnostic, and labelled provenance "S" (derived/synthetic).
 """
+import math
 from dataclasses import dataclass
 
 from .schema import Provenance
@@ -42,6 +43,26 @@ class BatteryParams:
     eol_fade: float = 0.20              # SoH lost at cycle_life (20 %)
     temp_ref_c: float = 25.0
     temp_accel_per_10c: float = 2.0     # ageing doubles per +10 °C above ref
+
+    def __post_init__(self):
+        if self.capacity_kwh <= 0:
+            raise ValueError(f"capacity_kwh must be > 0, got {self.capacity_kwh}")
+        if not 0.0 < self.charge_efficiency <= 1.0:
+            raise ValueError(f"charge_efficiency must be in (0, 1], got {self.charge_efficiency}")
+        if not 0.0 < self.discharge_efficiency <= 1.0:
+            raise ValueError(f"discharge_efficiency must be in (0, 1], got {self.discharge_efficiency}")
+        if self.max_charge_kw < 0 or self.max_discharge_kw < 0:
+            raise ValueError("max charge/discharge power must be >= 0")
+        if not 0.0 <= self.soc_min < self.soc_max <= 1.0:
+            raise ValueError(f"need 0 <= soc_min < soc_max <= 1, got [{self.soc_min}, {self.soc_max}]")
+        if self.thermal_mass_kwh_per_c <= 0:
+            raise ValueError(f"thermal_mass_kwh_per_c must be > 0, got {self.thermal_mass_kwh_per_c}")
+        if self.cooling_coeff_kw_per_c < 0:
+            raise ValueError("cooling_coeff_kw_per_c must be >= 0")
+        if self.cycle_life <= 0:
+            raise ValueError(f"cycle_life must be > 0, got {self.cycle_life}")
+        if not 0.0 <= self.eol_fade < 1.0:
+            raise ValueError(f"eol_fade must be in [0, 1), got {self.eol_fade}")
 
 
 @dataclass(frozen=True)
@@ -83,6 +104,10 @@ class Battery:
     def step(self, state, request_kw, dt_h, ambient_c=15.0):
         if dt_h <= 0:
             raise ValueError(f"dt_h must be > 0, got {dt_h}")
+        if not math.isfinite(request_kw):
+            raise ValueError(f"request_kw must be finite, got {request_kw}")
+        if not math.isfinite(ambient_c):
+            raise ValueError(f"ambient_c must be finite, got {ambient_c}")
         p = self.params
         usable = p.capacity_kwh * state.soh
         hi, lo = p.soc_max * usable, p.soc_min * usable
