@@ -84,6 +84,31 @@ def test_temperature_scaling_preserves_ranking():
     assert list(np.argsort(probs)) == list(np.argsort(logits))
 
 
+def test_fit_corrects_a_strongly_overconfident_model_above_old_ceiling():
+    # Optimal softening temperature ~50 — must be reachable, not pinned at ~31.6.
+    rng = np.random.default_rng(3)
+    logits = rng.normal(0, 30, size=4000)
+    labels = (rng.random(4000) < (1 / (1 + np.exp(-logits / 50)))).astype(int)
+
+    def bce(p):
+        p = np.clip(p, 1e-7, 1 - 1e-7)
+        return -np.mean(labels * np.log(p) + (1 - labels) * np.log(1 - p))
+
+    scaler = TemperatureScaler().fit(logits, labels)
+    assert scaler.temperature > 31.7  # beyond the previous grid ceiling
+    uncal = 1 / (1 + np.exp(-logits))
+    assert bce(np.asarray(scaler.transform(logits))) < bce(uncal)
+
+
+def test_fit_warns_when_temperature_pins_to_upper_boundary():
+    # Labels independent of logits -> optimal T -> infinity (flatten to 0.5).
+    rng = np.random.default_rng(4)
+    logits = rng.normal(0, 100, size=3000)
+    labels = rng.integers(0, 2, size=3000)
+    with pytest.warns(UserWarning, match="boundary"):
+        TemperatureScaler().fit(logits, labels)
+
+
 def test_fitting_never_increases_log_loss_vs_uncalibrated():
     rng = np.random.default_rng(0)
     # Overconfident logits: large magnitude, labels only weakly aligned.

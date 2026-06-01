@@ -11,10 +11,15 @@ Two trust mechanisms:
   coverage guarantee from held-out residuals, validated by ``empirical_coverage``.
 """
 import math
+import warnings
 from dataclasses import dataclass
 from statistics import NormalDist
 
 import numpy as np
+
+# temperature search grid bounds; the upper bound matters for genuinely
+# overconfident (noisy real-data) models, the lower for over-sharpening.
+_T_GRID_LO, _T_GRID_HI = 1e-2, 1e3
 
 
 @dataclass(frozen=True)
@@ -84,7 +89,10 @@ def expected_calibration_error(confidences, outcomes, n_bins=10):
 
 # ------------------------------------------------------- temperature scaling
 def _sigmoid(z):
-    return 1.0 / (1.0 + np.exp(-z))
+    # overflow-safe: exponentiate only non-positive values
+    z = np.asarray(z, dtype=float)
+    ez = np.exp(-np.abs(z))
+    return np.where(z >= 0, 1.0 / (1.0 + ez), ez / (1.0 + ez))
 
 
 def _bce(probs, labels):
@@ -105,15 +113,29 @@ class TemperatureScaler:
     def fit(self, logits, labels):
         logits = np.asarray(logits, dtype=float)
         labels = np.asarray(labels, dtype=float)
-        # Coarse log-spaced search over T, with T=1 included so fitting can never
-        # do worse than the uncalibrated model.
-        candidates = np.concatenate([np.logspace(-1.3, 1.5, 400), [1.0]])
+        # Log-spaced search over a wide T range, with T=1 included so fitting can
+        # never do worse than the uncalibrated model. The range must be wide enough
+        # that a genuinely overconfident model isn't capped (the old 31.6 ceiling
+        # left such models miscalibrated).
+        candidates = np.concatenate([
+            np.logspace(np.log10(_T_GRID_LO), np.log10(_T_GRID_HI), 600), [1.0]
+        ])
         best_t, best_loss = 1.0, math.inf
         for t in candidates:
             loss = _bce(_sigmoid(logits / t), labels)
             if loss < best_loss:
                 best_loss, best_t = loss, float(t)
         self.temperature = best_t
+        # Pinning to the *upper* bound means the model wanted even more softening:
+        # calibration is incomplete and the probabilities stay overconfident.
+        # (Pinning low on perfectly-separable data is expected and harmless.)
+        if best_t >= _T_GRID_HI * 0.999:
+            warnings.warn(
+                f"TemperatureScaler optimum pinned to the upper grid boundary "
+                f"(T={best_t:.1f}); the model may remain overconfident and "
+                f"calibration is incomplete.",
+                UserWarning, stacklevel=2,
+            )
         return self
 
     def transform(self, logits):

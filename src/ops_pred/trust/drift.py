@@ -55,6 +55,15 @@ def psi(reference, current, n_bins=10):
     if ref.size == 0 or cur.size == 0:
         raise ValueError("reference and current must be non-empty")
 
+    # Drop NaNs before binning. Leaving them in masks drift (all-NaN quantile
+    # edges collapse to a single bin -> PSI 0.0) and inflates it (NaNs dropped
+    # from histogram counts but still counted in the denominator). A fully-NaN
+    # array can't be assessed and is surfaced loudly rather than silently STABLE.
+    ref = ref[~np.isnan(ref)]
+    cur = cur[~np.isnan(cur)]
+    if ref.size == 0 or cur.size == 0:
+        raise ValueError("reference and current must have finite (non-NaN) values")
+
     # Quantile edges of the reference; collapse duplicates (e.g. near-constant
     # features), then open the outer edges so live tails are always captured.
     edges = np.unique(np.quantile(ref, np.linspace(0, 1, n_bins + 1)))

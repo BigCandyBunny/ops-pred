@@ -61,7 +61,10 @@ _ALL = (
     _req("NIS2.ART_23", Framework.NIS2, "Art. 23", "Incident reporting obligations"),
     _req("IEC_62443.SR_2_1", Framework.IEC_62443, "SR 2.1", "Authorization enforcement (use control)"),
     _req("IEC_62443.SR_2_8", Framework.IEC_62443, "SR 2.8", "Auditable events"),
-    _req("IEC_62443.SR_2_12", Framework.IEC_62443, "SR 2.12", "Non-repudiation"),
+    # SR 2.12 (Non-repudiation) intentionally NOT claimed: the audit chain is an
+    # unkeyed hash chain (tamper-evident given a trusted writer), which does not
+    # provide non-repudiation. Add it back only when entries are cryptographically
+    # signed with an out-of-band key.
     _req("IEC_62443.SR_3_4", Framework.IEC_62443, "SR 3.4", "Software & information integrity"),
     _req("IEC_62443.SR_6_2", Framework.IEC_62443, "SR 6.2", "Continuous monitoring"),
 )
@@ -79,9 +82,10 @@ MAPPINGS = (
     ControlMapping(
         "audit",
         ("EU_AI_ACT.ART_12", "NIS2.ART_23", "IEC_62443.SR_2_8",
-         "IEC_62443.SR_2_12", "IEC_62443.SR_3_4"),
+         "IEC_62443.SR_3_4"),
         "Hash-chained append-only log gives tamper-evident record-keeping, "
-        "non-repudiation, integrity, and the evidence trail for incident reporting.",
+        "integrity, and the evidence trail for incident reporting (non-repudiation "
+        "would require signed entries — not yet claimed).",
     ),
     ControlMapping(
         "uncertainty",

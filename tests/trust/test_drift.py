@@ -14,11 +14,41 @@ import pytest
 from ops_pred.trust.drift import (
     DriftBand,
     FeatureDrift,
+    PSI_SIGNIFICANT,
     classify_psi,
     monitor,
     psi,
     psi_from_proportions,
 )
+
+
+# ------------------------------------------------------------------ NaN handling
+def test_psi_strips_nan_from_reference_and_still_detects_shift():
+    rng = np.random.default_rng(0)
+    ref = rng.normal(0, 1, 4000)
+    ref[::10] = np.nan  # 10% missing in the reference (e.g. a partly-dead sensor)
+    cur = rng.normal(3, 1, 4000)  # genuine 3-sigma shift
+    val = psi(ref, cur, n_bins=10)
+    assert val > PSI_SIGNIFICANT  # shift detected, NOT masked to 0.0
+
+
+def test_psi_ignores_nan_in_current_without_false_alarm():
+    rng = np.random.default_rng(0)
+    base = rng.normal(0, 1, 6000)
+    cur = base.copy()
+    cur[::2] = np.nan  # half the live values missing, same distribution
+    val = psi(base, cur, n_bins=10)
+    assert val < 0.1  # stable, NOT inflated by counting NaNs in the denominator
+
+
+def test_psi_all_nan_reference_raises_not_masks():
+    with pytest.raises(ValueError):
+        psi([float("nan")] * 100, [1.0, 2.0, 3.0])
+
+
+def test_psi_all_nan_current_raises():
+    with pytest.raises(ValueError):
+        psi([1.0, 2.0, 3.0] * 40, [float("nan")] * 100)
 
 
 # ------------------------------------------------------------- the PSI formula

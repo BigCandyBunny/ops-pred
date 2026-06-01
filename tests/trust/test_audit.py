@@ -5,7 +5,10 @@ previous one (genesis → e0 → e1 → …). Any mutation, reorder, or deletion
 the chain, so `verify_chain` can pin-point the first compromised entry. This is
 the EU-AI-Act traceability evidence the rest of the trust layer writes into.
 """
+import datetime as _dt
 from dataclasses import replace
+
+import pytest
 
 from ops_pred.trust.audit import (
     AuditEntry,
@@ -113,3 +116,32 @@ def test_verification_is_deterministic_across_instances():
     a = _trail_with(3)
     b = _trail_with(3)
     assert [e.entry_hash for e in a.entries] == [e.entry_hash for e in b.entries]
+
+
+# ------------------------------------------------- canonicalisation / anchoring
+def test_append_rejects_non_json_serializable_payload():
+    # default=str used to silently coerce a datetime to a string that could
+    # collide with the equivalent string payload; now it must be rejected.
+    t = AuditTrail()
+    with pytest.raises(ValueError):
+        t.append(actor="agent", action="x",
+                 payload={"when": _dt.datetime(2024, 1, 1)}, timestamp=TS)
+
+
+def test_tip_tracks_the_last_entry_hash():
+    t = AuditTrail()
+    assert t.tip == GENESIS_HASH
+    e = t.append("agent", "x", {"i": 1}, timestamp=TS)
+    assert t.tip == e.entry_hash
+
+
+def test_external_anchor_detects_trailing_truncation():
+    t = _trail_with(5)
+    anchor_tip, anchor_len = t.tip, len(t)
+    full = list(t.entries)
+    # the intact chain matches the recorded anchor
+    assert verify_chain(full, expected_tip=anchor_tip,
+                        expected_length=anchor_len).ok is True
+    # dropping the last two entries stays internally linked but fails the anchor
+    r = verify_chain(full[:3], expected_tip=anchor_tip, expected_length=anchor_len)
+    assert r.ok is False
