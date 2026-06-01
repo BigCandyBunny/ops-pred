@@ -54,5 +54,5 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] figures (Plotly, UI-agnostic: sensor stream, feature trend, SHAP, reliability, drift, gate timeline, ROI)
   - [x] data loader (real 3W parquet -> schema; NaN/missing-sensor tolerant; synthetic fallback)
 - [x] Case A Streamlit app + before/after ROI (3 audience tabs; sidebar guardrails + live ROI; `uv run streamlit run apps/case_a.py`)
-- [ ] Case B (full system)
+- [ ] Case B (full system) — plan in [docs/case_b_plan.md](docs/case_b_plan.md); phases B0 data → B1 PdM (classifier + RUL/conformal) → B2 failure-handling agent → B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view; trust layer reused as-is
 - [ ] Deploy / homepage artifact (TBD)
