@@ -45,7 +45,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
 
 ## Status
 - [x] Scaffold (git, uv, src layout, deps, toolchain verified)
-- [ ] Trust layer (autonomy → audit → uncertainty → drift → governance → explain)
+- [x] Trust layer (autonomy → audit → uncertainty → drift → governance → explain) — 72 tests green
 - [ ] Case A core (schema → features → model → agent → figures → data loader)
 - [ ] Case A Streamlit app + before/after ROI
 - [ ] Case B (full system)
