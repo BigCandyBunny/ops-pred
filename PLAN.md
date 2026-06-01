@@ -56,5 +56,8 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
 - [x] Case A Streamlit app + before/after ROI (3 audience tabs; sidebar guardrails + live ROI; `uv run streamlit run apps/case_a.py`)
 - [~] Case B (full system) — plan in [docs/case_b_plan.md](docs/case_b_plan.md); trust layer reused as-is
   - [x] B0 data — schema (SCADA signals, Component, horizon labelling) + synthetic farm + loader (logbook join, op-state filter, synthetic fallback); 30 tests
-  - [ ] B1 PdM (classifier + RUL/conformal) → B2 failure-handling agent → B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view
+  - [x] B1 PdM core — features (windowed stats + power-curve residual + thermal-vs-ambient deltas; per-turbine windowing; turbine-split) + model (per-component one-vs-rest PreFailureClassifier on shared FailurePredictor; RULRegressor with split-conformal intervals — first real use of `uncertainty.conformal_half_width`); 24 tests
+    - shared predictor extracted to `common/predictor.py` (Case A re-exports it, unchanged)
+    - honest caveat tested: conformal coverage holds under exchangeable split, degrades under turbine-level shift
+  - [ ] B2 failure-handling agent → B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view
 - [ ] Deploy / homepage artifact (TBD)
