@@ -61,5 +61,8 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
     - honest caveat tested: conformal coverage holds under exchangeable split, degrades under turbine-level shift
   - [x] B2 failure-handling agent — perceive (per-component risk + RUL conformal interval + SHAP) → reason (action ladder: work-order/derate/curtail, triggered on the RUL interval's *lower bound* = soonest plausible failure) → act (autonomy gate + drift escalation) → record (hash-chained audit); 10 tests
     - emergent trust property tested: a protective stop's production cost trips the auto-cost guardrail, so the most disruptive action requires a human on its own
-  - [ ] B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view
+  - [x] B3 system dynamics — `battery` (SoC + charge/discharge efficiency + power/SoC limits + lumped thermal + temperature-accelerated cycle ageing/SoH fade) + `grid` (export capacity, HVDC converter+resistive losses, ramp-rate limit, frequency/voltage curtailment with binding-constraint reporting) + `system` co-sim (turbine→battery→grid, explicit setpoints, no grid import); 31 tests
+    - property-tested: terminal/transmission energy conservation, co-sim balance residual ~0 for arbitrary setpoints, all limits respected over random sweeps
+    - modelling decisions documented: a protective freq/voltage curtailment (and bus-supply shortfall) overrides the ramp-down limit; physics-only, dispatch policy deferred to B4; provenance "S"
+  - [ ] B4 energy-management supervisory control → B5 view
 - [ ] Deploy / homepage artifact (TBD)
