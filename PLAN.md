@@ -46,7 +46,8 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
 ## Status
 - [x] Scaffold (git, uv, src layout, deps, toolchain verified)
 - [x] Trust layer (autonomy → audit → uncertainty → drift → governance → explain) — 72 tests green
-- [ ] Case A core (schema → features → model → agent → figures → data loader)
+- [~] Case A core (schema → features → model → agent → figures → data loader)
+  - [x] schema (3W vocab: sensors, 0-9 classes, transient=+100 labels) + synthetic fixture
 - [ ] Case A Streamlit app + before/after ROI
 - [ ] Case B (full system)
 - [ ] Deploy / homepage artifact (TBD)
