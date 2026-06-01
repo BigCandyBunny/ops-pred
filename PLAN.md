@@ -46,12 +46,13 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
 ## Status
 - [x] Scaffold (git, uv, src layout, deps, toolchain verified)
 - [x] Trust layer (autonomy → audit → uncertainty → drift → governance → explain) — 72 tests green
-- [~] Case A core (schema → features → model → agent → figures → data loader)
+- [x] Case A core (schema → features → model → agent → figures → data loader) — 84 tests green
   - [x] schema (3W vocab: sensors, 0-9 classes, transient=+100 labels) + synthetic fixture
   - [x] features (windowed mean/std/min/max/slope per sensor; split_xy; binary target)
   - [x] model (XGBoost FailurePredictor + calibration + SHAP + evaluate + persistence)
   - [x] agent (perceive->reason->act: prediction+SHAP -> autonomy gate -> audit; drift escalation)
   - [x] figures (Plotly, UI-agnostic: sensor stream, feature trend, SHAP, reliability, drift, gate timeline, ROI)
+  - [x] data loader (real 3W parquet -> schema; NaN/missing-sensor tolerant; synthetic fallback)
 - [ ] Case A Streamlit app + before/after ROI
 - [ ] Case B (full system)
 - [ ] Deploy / homepage artifact (TBD)
