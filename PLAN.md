@@ -49,6 +49,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
 - [~] Case A core (schema → features → model → agent → figures → data loader)
   - [x] schema (3W vocab: sensors, 0-9 classes, transient=+100 labels) + synthetic fixture
   - [x] features (windowed mean/std/min/max/slope per sensor; split_xy; binary target)
+  - [x] model (XGBoost FailurePredictor + calibration + SHAP + evaluate + persistence)
 - [ ] Case A Streamlit app + before/after ROI
 - [ ] Case B (full system)
 - [ ] Deploy / homepage artifact (TBD)
