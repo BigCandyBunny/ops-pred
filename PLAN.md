@@ -54,7 +54,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] figures (Plotly, UI-agnostic: sensor stream, feature trend, SHAP, reliability, drift, gate timeline, ROI)
   - [x] data loader (real 3W parquet -> schema; NaN/missing-sensor tolerant; synthetic fallback)
 - [x] Case A Streamlit app + before/after ROI (3 audience tabs; sidebar guardrails + live ROI; `uv run streamlit run apps/case_a.py`)
-- [~] Case B (full system) — plan in [docs/case_b_plan.md](docs/case_b_plan.md); trust layer reused as-is
+- [x] Case B (full system) — plan in [docs/case_b_plan.md](docs/case_b_plan.md); trust layer reused as-is; `uv run streamlit run apps/case_b.py`
   - [x] B0 data — schema (SCADA signals, Component, horizon labelling) + synthetic farm + loader (logbook join, op-state filter, synthetic fallback); 30 tests
   - [x] B1 PdM core — features (windowed stats + power-curve residual + thermal-vs-ambient deltas; per-turbine windowing; turbine-split) + model (per-component one-vs-rest PreFailureClassifier on shared FailurePredictor; RULRegressor with split-conformal intervals — first real use of `uncertainty.conformal_half_width`); 24 tests
     - shared predictor extracted to `common/predictor.py` (Case A re-exports it, unchanged)
@@ -66,5 +66,5 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
     - modelling decisions documented: a protective freq/voltage curtailment (and bus-supply shortfall) overrides the ramp-down limit; physics-only, dispatch policy deferred to B4; provenance "S"
   - [x] B4 energy-management supervisory control — `ems` decides store/export/curtail setpoints over the tested co-sim plant; baseline holds export at demand (charge surplus / discharge deficit); **PdM risk ties into dispatch** — high risk cuts the export commitment and raises a SoC reserve floor that limits discharge ("de-risk export", bank energy to ride a likely trip); gated by autonomy + drift escalation + hash-chained audit; safe "hold steady" fallback when not approved; closed-loop `run()` over a series; 10 tests
     - same emergent trust property as B2: a large risk-driven curtailment is high-severity, so under bounded autonomy it escalates to a human
-  - [ ] B5 view
+  - [x] B5 view — `figures` (power curve, degradation trend, SHAP, RUL conformal band, gate timeline, SoC trajectory, dispatch timeline, energy-yield breakdown) + `pipeline.build_case_b` (load→features→classifier+conformal RUL→gated agent→gated EMS co-sim→figures→governance; turbine-split classifier metrics, exchangeable-split RUL coverage, one shared audit chain for PdM + dispatch) + `apps/case_b.py` (3 audience tabs + system co-sim view) + **governance extension** (IEC 61400 + grid-code frameworks; `prognostics`/`ems` mechanisms; scope param keeps Case A at 100%); 24 tests, Case B covers all 5 frameworks
 - [ ] Deploy / homepage artifact (TBD)

@@ -111,3 +111,45 @@ def test_by_framework_breakdown_sums_to_totals():
         assert isinstance(fw, Framework)
         assert covered == total
         assert total > 0
+
+
+# ----------------------------------------------- Case B extension (wind + grid)
+def test_wind_and_grid_frameworks_are_in_the_registry():
+    fws = {r.framework for r in REQUIREMENTS.values()}
+    assert Framework.IEC_61400 in fws
+    assert Framework.GRID_CODE in fws
+
+
+def test_prognostics_maps_to_wind_condition_monitoring():
+    ids = {r.id for r in requirements_for("prognostics")}
+    assert "IEC_61400.CMS" in ids        # condition monitoring
+    assert "IEC_61400.PROTECT" in ids    # protective lead time
+
+
+def test_ems_maps_to_grid_code_export_limits():
+    ids = {r.id for r in requirements_for("ems")}
+    assert {"GRID_CODE.LFSM_O", "GRID_CODE.RAMP", "GRID_CODE.VOLTAGE",
+            "GRID_CODE.AVAILABILITY"}.issubset(ids)
+
+
+def test_frameworks_scope_excludes_out_of_scope_regimes():
+    # An app scoped to AI/security regimes ignores the wind/grid clauses entirely.
+    ai_security = (Framework.EU_AI_ACT, Framework.NIS2, Framework.IEC_62443)
+    scoped = assess(["autonomy", "audit", "uncertainty", "drift", "explain"],
+                    frameworks=ai_security)
+    assert scoped.coverage_ratio == pytest.approx(1.0)
+    assert all(r.framework in ai_security for r in scoped.covered)
+    assert set(scoped.by_framework) == set(ai_security)
+
+
+def test_default_scope_includes_wind_and_grid_so_ai_mechs_are_partial():
+    # Without scoping, the same AI/security mechanisms leave wind/grid uncovered.
+    report = assess(["autonomy", "audit", "uncertainty", "drift", "explain"])
+    assert report.coverage_ratio < 1.0
+    uncovered_fw = {r.framework for r in report.uncovered}
+    assert Framework.IEC_61400 in uncovered_fw or Framework.GRID_CODE in uncovered_fw
+
+
+def test_full_coverage_requires_case_b_mechanisms():
+    full = assess(all_mechanisms())
+    assert full.coverage_ratio == pytest.approx(1.0)  # incl. wind + grid

@@ -20,6 +20,8 @@ class Framework(Enum):
     EU_AI_ACT = "EU AI Act (Reg. 2024/1689)"
     NIS2 = "NIS2 (Dir. 2022/2555)"
     IEC_62443 = "IEC 62443-3-3"
+    IEC_61400 = "IEC 61400 (wind turbines)"
+    GRID_CODE = "Grid code (EU RfG / connection)"
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,15 @@ _ALL = (
     # signed with an out-of-band key.
     _req("IEC_62443.SR_3_4", Framework.IEC_62443, "SR 3.4", "Software & information integrity"),
     _req("IEC_62443.SR_6_2", Framework.IEC_62443, "SR 6.2", "Continuous monitoring"),
+    # IEC 61400 (wind-turbine) — added for Case B (offshore-wind system).
+    _req("IEC_61400.PART_25", Framework.IEC_61400, "61400-25", "SCADA monitoring & data exchange"),
+    _req("IEC_61400.CMS", Framework.IEC_61400, "61400-4 / CMS", "Drivetrain condition monitoring"),
+    _req("IEC_61400.PROTECT", Framework.IEC_61400, "61400-1", "Protective shutdown / load reduction on fault"),
+    # Grid code (EU RfG / connection) — export & availability obligations (Case B).
+    _req("GRID_CODE.LFSM_O", Framework.GRID_CODE, "RfG Art. 13", "Over-frequency active-power reduction (LFSM-O)"),
+    _req("GRID_CODE.RAMP", Framework.GRID_CODE, "Connection code", "Active-power ramp-rate limit"),
+    _req("GRID_CODE.VOLTAGE", Framework.GRID_CODE, "RfG", "Voltage-range operation"),
+    _req("GRID_CODE.AVAILABILITY", Framework.GRID_CODE, "Connection agreement", "Export availability & curtailment reporting"),
 )
 REQUIREMENTS = {r.id: r for r in _ALL}
 
@@ -105,6 +116,22 @@ MAPPINGS = (
         "SHAP explanations support transparency, make human oversight meaningful, "
         "and feed the risk-management understanding of model behaviour.",
     ),
+    # --- Case B (offshore-wind) mechanisms -----------------------------------
+    ControlMapping(
+        "prognostics",
+        ("IEC_61400.PART_25", "IEC_61400.CMS", "IEC_61400.PROTECT"),
+        "SCADA-driven per-component pre-failure classification and conformal RUL "
+        "realise wind-turbine condition monitoring (61400-25/-4) and give protective "
+        "derate/shutdown the lead time required by 61400-1.",
+    ),
+    ControlMapping(
+        "ems",
+        ("GRID_CODE.LFSM_O", "GRID_CODE.RAMP", "GRID_CODE.VOLTAGE",
+         "GRID_CODE.AVAILABILITY", "IEC_61400.PROTECT"),
+        "Gated supervisory dispatch enforces grid-code export limits (over-frequency "
+        "reduction, ramp-rate, voltage-range operation), curtails to preserve and "
+        "report availability, and ties PdM risk into protective curtailment.",
+    ),
 )
 
 
@@ -131,18 +158,26 @@ def all_mechanisms():
     return tuple(seen)
 
 
-def assess(implemented_mechanisms):
-    """Coverage report for the set of mechanisms actually wired into an app."""
+def assess(implemented_mechanisms, frameworks=None):
+    """Coverage report for the mechanisms wired into an app.
+
+    ``frameworks`` scopes the assessment to the regulatory regimes the app operates
+    under (default: all). This lets an app that is out of scope for a regime — e.g.
+    Case A, which is not a wind/grid system — report full coverage of its *applicable*
+    frameworks without the wind/grid clauses counting against it.
+    """
     implemented = set(implemented_mechanisms)
+    scope = set(Framework) if frameworks is None else set(frameworks)
+    in_scope = tuple(r for r in _ALL if r.framework in scope)
     covered_ids = {
         rid for m in MAPPINGS if m.mechanism in implemented for rid in m.requirement_ids
     }
-    covered = tuple(r for r in _ALL if r.id in covered_ids)
-    uncovered = tuple(r for r in _ALL if r.id not in covered_ids)
-    ratio = len(covered) / len(REQUIREMENTS) if REQUIREMENTS else 0.0
+    covered = tuple(r for r in in_scope if r.id in covered_ids)
+    uncovered = tuple(r for r in in_scope if r.id not in covered_ids)
+    ratio = len(covered) / len(in_scope) if in_scope else 0.0
 
     by_framework = {}
-    for fw in Framework:
+    for fw in scope:
         total = sum(1 for r in _ALL if r.framework is fw)
         cov = sum(1 for r in covered if r.framework is fw)
         if total:

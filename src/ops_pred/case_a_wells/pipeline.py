@@ -15,7 +15,7 @@ import pandas as pd
 
 from ..trust.audit import AuditTrail
 from ..trust.autonomy import AutonomyLevel, Guardrails
-from ..trust.governance import assess
+from ..trust.governance import Framework, assess
 from . import figures as figs
 from .agent import PredictiveMaintenanceAgent
 from .data import DATA_ROOT, data_source, load_or_synthetic
@@ -26,6 +26,8 @@ from .schema import LABEL_COL, SENSORS
 
 # the trust mechanisms this app actually wires in (-> full governance coverage)
 WIRED_MECHANISMS = ("autonomy", "audit", "uncertainty", "drift", "explain")
+# Case A is an O&G well system: in scope for AI/security regimes, not wind/grid codes.
+CASE_A_FRAMEWORKS = (Framework.EU_AI_ACT, Framework.NIS2, Framework.IEC_62443)
 
 
 @dataclass(frozen=True)
@@ -121,7 +123,7 @@ def build_case_a(root=DATA_ROOT, *, window=30, step=10,
         figures=figures,
         decisions=decisions,
         drift_reports=drift_reports,
-        governance=assess(WIRED_MECHANISMS),
+        governance=assess(WIRED_MECHANISMS, frameworks=CASE_A_FRAMEWORKS),
         roi_baseline=roi_baseline,
         roi_predictive=roi_predictive,
         roi=roi,
