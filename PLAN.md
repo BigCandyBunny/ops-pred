@@ -59,5 +59,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] B1 PdM core — features (windowed stats + power-curve residual + thermal-vs-ambient deltas; per-turbine windowing; turbine-split) + model (per-component one-vs-rest PreFailureClassifier on shared FailurePredictor; RULRegressor with split-conformal intervals — first real use of `uncertainty.conformal_half_width`); 24 tests
     - shared predictor extracted to `common/predictor.py` (Case A re-exports it, unchanged)
     - honest caveat tested: conformal coverage holds under exchangeable split, degrades under turbine-level shift
-  - [ ] B2 failure-handling agent → B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view
+  - [x] B2 failure-handling agent — perceive (per-component risk + RUL conformal interval + SHAP) → reason (action ladder: work-order/derate/curtail, triggered on the RUL interval's *lower bound* = soonest plausible failure) → act (autonomy gate + drift escalation) → record (hash-chained audit); 10 tests
+    - emergent trust property tested: a protective stop's production cost trips the auto-cost guardrail, so the most disruptive action requires a human on its own
+  - [ ] B3 battery+grid dynamics → B4 energy-management supervisory control → B5 view
 - [ ] Deploy / homepage artifact (TBD)
