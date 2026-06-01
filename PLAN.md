@@ -51,6 +51,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] features (windowed mean/std/min/max/slope per sensor; split_xy; binary target)
   - [x] model (XGBoost FailurePredictor + calibration + SHAP + evaluate + persistence)
   - [x] agent (perceive->reason->act: prediction+SHAP -> autonomy gate -> audit; drift escalation)
+  - [x] figures (Plotly, UI-agnostic: sensor stream, feature trend, SHAP, reliability, drift, gate timeline, ROI)
 - [ ] Case A Streamlit app + before/after ROI
 - [ ] Case B (full system)
 - [ ] Deploy / homepage artifact (TBD)
