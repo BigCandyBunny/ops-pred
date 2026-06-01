@@ -64,5 +64,7 @@ Three layered views: Engineer / Domain-expert / Decision-maker.
   - [x] B3 system dynamics — `battery` (SoC + charge/discharge efficiency + power/SoC limits + lumped thermal + temperature-accelerated cycle ageing/SoH fade) + `grid` (export capacity, HVDC converter+resistive losses, ramp-rate limit, frequency/voltage curtailment with binding-constraint reporting) + `system` co-sim (turbine→battery→grid, explicit setpoints, no grid import); 31 tests
     - property-tested: terminal/transmission energy conservation, co-sim balance residual ~0 for arbitrary setpoints, all limits respected over random sweeps
     - modelling decisions documented: a protective freq/voltage curtailment (and bus-supply shortfall) overrides the ramp-down limit; physics-only, dispatch policy deferred to B4; provenance "S"
-  - [ ] B4 energy-management supervisory control → B5 view
+  - [x] B4 energy-management supervisory control — `ems` decides store/export/curtail setpoints over the tested co-sim plant; baseline holds export at demand (charge surplus / discharge deficit); **PdM risk ties into dispatch** — high risk cuts the export commitment and raises a SoC reserve floor that limits discharge ("de-risk export", bank energy to ride a likely trip); gated by autonomy + drift escalation + hash-chained audit; safe "hold steady" fallback when not approved; closed-loop `run()` over a series; 10 tests
+    - same emergent trust property as B2: a large risk-driven curtailment is high-severity, so under bounded autonomy it escalates to a human
+  - [ ] B5 view
 - [ ] Deploy / homepage artifact (TBD)
