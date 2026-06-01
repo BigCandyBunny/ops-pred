@@ -26,7 +26,11 @@ src/ops_pred/
     governance.py   EU AI Act / NIS2 / IEC 62443 conformance mapping
     explain.py      SHAP explanation wrappers
   case_a_wells/   # Case A core: schema, synthetic, data, features, model, agent, figures, roi, pipeline
-apps/             # thin Streamlit views (Dash-swappable)
+  case_b_wind/    # Case B core: + battery, grid, system co-sim, ems (energy management)
+  common/         # shared trust-instrumented predictor (both cases)
+app.py            # multipage home (workshop landing)
+pages/            # Case A / Case B as navigable Streamlit pages
+apps/             # thin Streamlit views: case_a.render() / case_b.render() (Dash-swappable)
 tests/            # pytest, TDD-first
 ```
 
@@ -38,11 +42,13 @@ tests/            # pytest, TDD-first
 ## Quickstart
 
 ```bash
-uv sync --frozen                       # install pinned deps from uv.lock
-uv run streamlit run apps/case_a.py    # launch the Case A demo (O&G wells)
-uv run streamlit run apps/case_b.py    # launch the Case B demo (offshore wind)
-uv run pytest -q                       # run the test suite
+uv sync --frozen                # install pinned deps from uv.lock
+uv run streamlit run app.py     # launch the workshop — both cases in the sidebar (Pages)
+uv run pytest -q                # run the test suite
 ```
+
+`app.py` is the home page; **Case A** and **Case B** appear as pages in the left sidebar.
+(A single case can also be run on its own, e.g. `uv run streamlit run apps/case_a.py`.)
 
 The Case A app opens with three audience tabs — **Engineer**, **Domain expert**, **Decision-maker** —
 and a sidebar to drive the autonomy level, guardrails, fault threshold, and ROI assumptions live.
