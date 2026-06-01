@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+data/cache/
+*.parquet
+.streamlit/secrets.toml
+.DS_Store
+models/*.json

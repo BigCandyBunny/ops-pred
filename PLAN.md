@@ -1,0 +1,52 @@
+# ops-pred — Build Plan
+
+Two case apps for the **"Trusted Operational AI & Predictive Maintenance"** workshop (due **2026-06-14**).
+Audience: engineers, domain experts, decision-makers. Python, uv-only.
+
+## Architecture principle
+UI-agnostic core. All analytics / models / agentic loop / trust instrumentation live in
+`src/ops_pred/**` as plain Python that returns data structures and **Plotly figures**.
+The UI (Streamlit now, **Plotly Dash later**) is a thin view over that core — swap = re-skin, not rewrite.
+
+```
+src/ops_pred/
+  trust/        # SHARED trust layer (both apps)
+    autonomy.py     staged autonomy ladder: Observe→Recommend→Approve→Auto-bounded→Auto
+    audit.py        append-only, hash-chained audit trail
+    uncertainty.py  calibrated confidence + prediction intervals
+    drift.py        PSI-based input drift monitoring
+    governance.py   EU AI Act / NIS2 / IEC 62443 conformance mapping
+    explain.py      SHAP explanation wrappers
+  case_a_wells/   # Case A — O&G predictive failure (3W dataset)
+    schema.py data.py features.py model.py agent.py figures.py
+  case_b_wind/    # Case B — offshore-wind energy system (EDP + derived) [later]
+  common/
+apps/             # thin Streamlit views (Dash-swappable)
+tests/            # pytest, TDD-first for pure logic
+```
+
+## Trust layer = the spine (shared, EU-compliance aligned)
+- **Staged autonomy ladder** — the closing autonomous action is *graduated & guardrailed*:
+  Recommend → Human approves → Auto-execute within guardrails → Audit-logged. Demonstrates
+  EU AI Act human-oversight + traceability.
+- **Uncertainty** surfaced (intervals, not point estimates). **SHAP** for explainability.
+- **Drift** monitor on inputs. **Audit trail** hash-chained for tamper-evidence.
+- **Governance** panel maps each mechanism to AI Act / NIS2 / IEC 62443 requirements.
+
+## Case A — Predictive Failure Agent, O&G wells
+Data: **3W dataset** (Petrobras, real, labelled undesirable events). Perceive (sensor stream) →
+reason (classify event + RUL + uncertainty + SHAP) → act (human-gated CMMS work order).
+Before/after panel: reactive baseline vs predictive — unplanned downtime hrs, false-alarm rate, €/yr.
+Three layered views: Engineer / Domain-expert / Decision-maker.
+
+## Case B — Offshore-wind energy system (Hywind Tampen scenario) [full, after A]
+(a) PdM/failure prediction on real **EDP Open Data** SCADA labels; (b) failure auto-handling;
+(c) battery performance; (d) surplus-to-onshore-grid transfer. (c)+(d) derived/synthetic, labelled R/S.
+
+## Status
+- [x] Scaffold (git, uv, src layout, deps, toolchain verified)
+- [ ] Trust layer (autonomy → audit → uncertainty → drift → governance → explain)
+- [ ] Case A core (schema → features → model → agent → figures → data loader)
+- [ ] Case A Streamlit app + before/after ROI
+- [ ] Case B (full system)
+- [ ] Deploy / homepage artifact (TBD)
