@@ -1,0 +1,56 @@
+# Trusted Operational AI — workshop demonstrator.
+#
+#   docker compose up
+#
+# Then open http://localhost:8501 and pick a case in the left sidebar.
+# Nothing else is required: no credentials, no dataset download, no external service.
+# The app runs on a deterministic synthetic fixture out of the box.
+#
+# To run against the real datasets instead, drop them on disk and uncomment the
+# volume below — the sidebar will then report `Data source: real`:
+#   data/raw/<class>/<instance>.parquet   Petrobras 3W  (Case A)
+#   data/raw_wind/                        EDP-derived   (Case B)
+
+services:
+  workshop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ops-pred/workshop:0.1.0
+    container_name: ops-pred-workshop
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+    # Optional real-data mount. Read-only: the demonstrator never writes to the
+    # dataset, and a buyer evaluating it should be able to see that.
+    # volumes:
+    #   - ./data:/app/data:ro
+
+    # The image ships no secrets and needs none. Nothing here should ever grow an
+    # env_file or a credential — if it does, that is a design change, not a config one.
+    environment:
+      STREAMLIT_SERVER_HEADLESS: "true"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4).status==200 else 1)"
+      interval: 15s
+      timeout: 5s
+      start_period: 45s
+      retries: 5
+
+    # Defence in depth for a demonstrator a stranger is invited to run. The app is
+    # read-only at runtime; Streamlit needs a writable temp dir and nothing else.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/ops/.streamlit
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

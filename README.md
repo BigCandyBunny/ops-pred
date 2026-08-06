@@ -34,7 +34,24 @@ apps/             # thin Streamlit views: case_a.render() / case_b.render() (Das
 tests/            # pytest, TDD-first
 ```
 
-## Prerequisites
+## Run it in 5 minutes
+
+Docker is the only prerequisite. Nothing to configure, no credentials, no dataset to download —
+the app ships with a deterministic synthetic fixture and runs offline.
+
+```bash
+git clone https://github.com/just-results/operations-predictive-mntnce.git
+cd operations-predictive-mntnce
+docker compose up
+```
+
+Then open **http://localhost:8501** and pick a case in the left sidebar. `docker compose down`
+removes everything; the container writes nothing outside itself.
+
+To run against the real datasets instead, drop them under `data/` and uncomment the volume in
+`compose.yaml` — the sidebar then reports `Data source: real`. See [Data](#data).
+
+## Prerequisites — running from source
 
 - Python ≥ 3.13
 - [uv](https://docs.astral.sh/uv/) for environment & dependency management (this project is **uv-only**)

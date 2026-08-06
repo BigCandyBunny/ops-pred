@@ -1,0 +1,28 @@
+# Keep the build context small and, more importantly, keep local material out of the
+# image. data/ is excluded deliberately: the demonstrator runs on a synthetic fixture,
+# and a stray local dataset must never be baked into a published image.
+
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.DS_Store
+
+# local data and model artefacts — mirrors .gitignore
+data/
+models/
+*.parquet
+.streamlit/
+
+# docs and planning material are not needed at runtime
+docs/
+PLAN.md
+agentic_ai.md
+tests/
+
+Dockerfile
+compose.yaml
+.dockerignore
