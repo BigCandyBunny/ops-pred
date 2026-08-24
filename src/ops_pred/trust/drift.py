@@ -13,6 +13,7 @@ Industry thresholds: <0.10 stable, 0.10-0.25 moderate (watch), >=0.25 significan
 (the inputs have shifted; predictions may no longer be trustworthy). This is the
 early-warning trip wire on the perception layer.
 """
+
 from dataclasses import dataclass
 from enum import IntEnum
 

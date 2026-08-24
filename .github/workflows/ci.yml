@@ -1,0 +1,43 @@
+# CI — ops-pred.
+#
+# The gate is `make check`, and the `guard.py ci` pre-push hook runs the same
+# command via [ci] gate in .claude/guard.toml. One list, two callers. A step
+# here that no make target reproduces has forked the gate; fix the target.
+#
+# `lint` and `typecheck` are deliberately not in `check` yet — the Makefile
+# carries the measured counts and why, rather than a silent omission.
+name: CI
+
+on:
+  # No branch filter on pull_request: four repos in this estate still default to
+  # `master`, and a `[main]` filter silently runs nothing on those.
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          # Matches the Dockerfile, which pins
+          # ghcr.io/astral-sh/uv:python3.13-bookworm-slim by digest. Not "the
+          # newest that satisfies requires-python": that is how aios resolved
+          # against 3.14.7, for which lxml ships no wheel.
+          python-version: "3.13"
+
+      # No `--extra dev`: this repo declares its dev tools in [dependency-groups],
+      # which `uv sync` installs by default. The flag is for repos that use
+      # [project.optional-dependencies] instead — passing it here would fail.
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # The gate. One command, the same one the pre-push hook runs.
+      - name: Gate
+        run: make check

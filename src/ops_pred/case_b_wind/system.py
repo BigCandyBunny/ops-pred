@@ -15,6 +15,7 @@ physics it runs on. ``simulate`` rolls the step over a series of inputs.
 Bus sign convention: charging draws from the bus, discharging feeds it, so the power
 available to export is ``turbine_kw - battery.power_kw``. Provenance "S".
 """
+
 import math
 from dataclasses import dataclass
 
@@ -32,18 +33,30 @@ class SystemStep:
     turbine_kw: float
     battery: BatteryStep
     grid: GridStep
-    curtailed_kw: float          # generation neither exported nor stored (overflow)
+    curtailed_kw: float  # generation neither exported nor stored (overflow)
     balance_residual_kwh: float  # energy-conservation check; ~0
     provenance: Provenance = PROVENANCE
 
 
-def cosim_step(turbine_kw, battery_setpoint_kw, export_setpoint_kw,
-               battery, battery_state, grid, prev_export_kw,
-               dt_h, conditions=None, ambient_c=15.0):
+def cosim_step(
+    turbine_kw,
+    battery_setpoint_kw,
+    export_setpoint_kw,
+    battery,
+    battery_state,
+    grid,
+    prev_export_kw,
+    dt_h,
+    conditions=None,
+    ambient_c=15.0,
+):
     """Propagate one dispatch through battery + grid; return the full energy balance."""
     conditions = conditions or GridConditions()
-    if not (math.isfinite(turbine_kw) and math.isfinite(battery_setpoint_kw)
-            and math.isfinite(export_setpoint_kw)):
+    if not (
+        math.isfinite(turbine_kw)
+        and math.isfinite(battery_setpoint_kw)
+        and math.isfinite(export_setpoint_kw)
+    ):
         raise ValueError("turbine_kw and setpoints must all be finite")
     # negative active power (a parked/motoring turbine) is treated as zero generation
     # for the export-only system, keeping the energy balance exact and explicit.
@@ -60,8 +73,9 @@ def cosim_step(turbine_kw, battery_setpoint_kw, export_setpoint_kw,
 
     # bus power available for export: generation, minus charge, plus discharge (>= 0)
     available = max(0.0, turbine_kw - bstep.power_kw)
-    gstep = grid.step(export_setpoint_kw, dt_h, conditions, prev_export_kw,
-                      max_export_kw=available)
+    gstep = grid.step(
+        export_setpoint_kw, dt_h, conditions, prev_export_kw, max_export_kw=available
+    )
 
     # whatever the bus can neither export nor store is curtailed (spilled)
     curtailed = max(0.0, available - gstep.accepted_kw)
@@ -83,8 +97,17 @@ def cosim_step(turbine_kw, battery_setpoint_kw, export_setpoint_kw,
     )
 
 
-def simulate(turbine_kw, battery_setpoint_kw, export_setpoint_kw, battery, grid,
-             initial_state, dt_h, conditions=None, ambient_c=15.0):
+def simulate(
+    turbine_kw,
+    battery_setpoint_kw,
+    export_setpoint_kw,
+    battery,
+    grid,
+    initial_state,
+    dt_h,
+    conditions=None,
+    ambient_c=15.0,
+):
     """Roll :func:`cosim_step` over equal-length input series. Returns a list of steps.
 
     ``conditions`` / ``ambient_c`` may be a scalar (broadcast to every step) or a
@@ -109,8 +132,14 @@ def simulate(turbine_kw, battery_setpoint_kw, export_setpoint_kw, battery, grid,
     prev_export = 0.0
     for i in range(n):
         step = cosim_step(
-            float(turbine_kw[i]), float(batt_sp[i]), float(exp_sp[i]),
-            battery, state, grid, prev_export, dt_h,
+            float(turbine_kw[i]),
+            float(batt_sp[i]),
+            float(exp_sp[i]),
+            battery,
+            state,
+            grid,
+            prev_export,
+            dt_h,
             conditions=_at(conditions, i, GridConditions()),
             ambient_c=_at(ambient_c, i, 15.0),
         )

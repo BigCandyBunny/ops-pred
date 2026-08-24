@@ -1,0 +1,7 @@
+# Pre-push guard. See ~/.claude/house/ci.md.
+#
+# The gate below is the SAME command .github/workflows/ci.yml runs. This repo
+# had no CI at all until 2026-08-24 — 331k of Python, 337 tests, and nothing
+# that ran them before a push.
+[ci]
+gate = "make check"

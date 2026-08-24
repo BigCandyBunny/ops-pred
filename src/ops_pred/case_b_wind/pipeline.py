@@ -12,6 +12,7 @@ Models are trained on a turbine-disjoint *train* split and everything downstream
 reflects honest generalisation rather than memorised windows. Agent decisions and EMS
 dispatch share one hash-chained audit trail.
 """
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -46,8 +47,15 @@ from .schema import SIGNALS, TIMESTAMP, TURBINE_COL, Component, HealthState
 
 # Case B wires the shared trust mechanisms plus the two wind/grid mechanisms, so it
 # covers all five governance frameworks (EU AI Act / NIS2 / IEC 62443 / 61400 / grid).
-WIRED_MECHANISMS = ("autonomy", "audit", "uncertainty", "drift", "explain",
-                    "prognostics", "ems")
+WIRED_MECHANISMS = (
+    "autonomy",
+    "audit",
+    "uncertainty",
+    "drift",
+    "explain",
+    "prognostics",
+    "ems",
+)
 
 # deterministic synthetic farm: two turbines per component so a turbine split keeps
 # both classes on each side (honest held-out metrics).
@@ -64,20 +72,22 @@ _SYNTH_FAILURES = (
 @dataclass(frozen=True)
 class CaseBResult:
     data_source: str
-    classifier_metrics: dict          # Component -> Metrics (held-out)
-    rul_metrics: object               # RULMetrics (held-out)
+    classifier_metrics: dict  # Component -> Metrics (held-out)
+    rul_metrics: object  # RULMetrics (held-out)
     figures: dict
     agent_decisions: list
     ems_decisions: list
     drift_reports: list
     governance: object
-    energy: dict                      # energy_totals breakdown (kWh)
+    energy: dict  # energy_totals breakdown (kWh)
     audit: object = None
     feature_names: list = field(default_factory=list)
     top_feature: str = ""
     trained_components: tuple = ()
     rep_turbine: str = ""
-    metrics_are_held_out: bool = True   # False when no turbine-disjoint split was possible
+    metrics_are_held_out: bool = (
+        True  # False when no turbine-disjoint split was possible
+    )
     n_decisions: int = 0
     n_windows_total: int = 0
 
@@ -118,16 +128,30 @@ def _choose_test_turbines(features, configured):
     return ()
 
 
-def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
-                 autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=None,
-                 export_demand_kw=1200.0, risk_threshold=0.5, n_drivers=8,
-                 seed=0, max_decisions=80, dt_h=1.0 / 6.0):
+def build_case_b(
+    root=DATA_ROOT_WIND,
+    *,
+    window=18,
+    step=6,
+    horizon_hours=48.0,
+    autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+    guardrails=None,
+    export_demand_kw=1200.0,
+    risk_threshold=0.5,
+    n_drivers=8,
+    seed=0,
+    max_decisions=80,
+    dt_h=1.0 / 6.0,
+):
     guardrails = guardrails or Guardrails()
 
     # -- perceive: load (real or synthetic) --------------------------------
     source = data_source(root)
     scada, log = load_or_synthetic(
-        root, turbines=_SYNTH_TURBINES, days=25, seed=seed,
+        root,
+        turbines=_SYNTH_TURBINES,
+        days=25,
+        seed=seed,
         failures=[(t, c, d) for t, c, d in _SYNTH_FAILURES],
     )
     labelled = label_scada(filter_operational(scada), log, horizon_hours=horizon_hours)
@@ -153,7 +177,8 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
     Xr_all, _ = split_xy(rul_rows)
     yr_all = rul_target(rul_rows)
     Xr_tr, Xr_te, yr_tr, yr_te = train_test_split(
-        Xr_all, yr_all, test_size=0.3, random_state=seed)
+        Xr_all, yr_all, test_size=0.3, random_state=seed
+    )
     rul = RULRegressor(random_state=seed).fit(Xr_tr, yr_tr)
     rul_metrics = rul.evaluate(Xr_te, yr_te)
 
@@ -168,8 +193,12 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
     top_feature = importance[0][0]
 
     # -- drift: train-healthy reference vs held-out pre-failure ------------
-    train_scada = labelled[labelled[TURBINE_COL].isin(set(features[TURBINE_COL]) - set(test_ids))]
-    healthy_raw = train_scada[train_scada[HEALTH_STATE_COL] == HealthState.HEALTHY.value]
+    train_scada = labelled[
+        labelled[TURBINE_COL].isin(set(features[TURBINE_COL]) - set(test_ids))
+    ]
+    healthy_raw = train_scada[
+        train_scada[HEALTH_STATE_COL] == HealthState.HEALTHY.value
+    ]
     if len(healthy_raw) == 0:
         healthy_raw = labelled
     reference = {s: healthy_raw[s].to_numpy() for s in SIGNALS}
@@ -187,9 +216,15 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
     # -- act (PdM): gated, audited failure-handling agent ------------------
     audit = AuditTrail()
     agent = FailureHandlingAgent(
-        classifier, rul, autonomy_level=autonomy_level, guardrails=guardrails,
-        audit=audit, turbine_id=rep, risk_threshold=risk_threshold,
-        drift_reference=reference, n_drivers=n_drivers,
+        classifier,
+        rul,
+        autonomy_level=autonomy_level,
+        guardrails=guardrails,
+        audit=audit,
+        turbine_id=rep,
+        risk_threshold=risk_threshold,
+        drift_reference=reference,
+        n_drivers=n_drivers,
     )
     _, worst_band = agent.assess_drift(current_raw)
     agent_decisions = agent.run(X_steps, drift_band=worst_band)
@@ -211,13 +246,20 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
     risk_series = np.asarray(classifier.fault_risk(X_steps))
     comp_series = [Component(int(c)) for c in classifier.predict_component(X_steps)]
     ems = EnergyManagementSystem(
-        battery, grid, autonomy_level=autonomy_level, guardrails=guardrails,
-        audit=audit, dt_h=dt_h,
+        battery,
+        grid,
+        autonomy_level=autonomy_level,
+        guardrails=guardrails,
+        audit=audit,
+        dt_h=dt_h,
     )
     ems_decisions = ems.run(
-        turbine_kw=turbine_series, export_demand_kw=export_demand_kw,
-        pdm_risk=risk_series, components=comp_series,
-        initial_state=battery.initial_state(soc=0.5), conditions=GridConditions(),
+        turbine_kw=turbine_series,
+        export_demand_kw=export_demand_kw,
+        pdm_risk=risk_series,
+        components=comp_series,
+        initial_state=battery.initial_state(soc=0.5),
+        conditions=GridConditions(),
     )
     sys_steps = [d.system for d in ems_decisions]
     socs = [battery.soc(s.battery.state) for s in sys_steps]
@@ -229,8 +271,10 @@ def build_case_b(root=DATA_ROOT_WIND, *, window=18, step=6, horizon_hours=48.0,
         "degradation_trend": figs.degradation_trend(rep_feat, top_feature),
         "shap_drivers": figs.shap_drivers(explanation, top_n=n_drivers),
         "rul_band": figs.rul_band(
-            list(range(len(rul_points))), rul_points,
-            [iv.low for iv in rul_intervals], [iv.high for iv in rul_intervals],
+            list(range(len(rul_points))),
+            rul_points,
+            [iv.low for iv in rul_intervals],
+            [iv.high for iv in rul_intervals],
             truth=truth,
         ),
         "gate_timeline": figs.gate_timeline(ems_decisions, risk_series, "PdM risk"),

@@ -10,6 +10,7 @@ window's end, and labelled with the state at that end, so a classifier learns
 Vectorised with sliding_window_view; consumes the schema and works directly on
 synthetic (or real) 3W frames.
 """
+
 import warnings
 
 import numpy as np
@@ -47,11 +48,13 @@ def _window_stats(values, window, stats):
     if "slope" in stats:
         k = np.arange(window, dtype=float)
         centered = k - k.mean()
-        out["slope"] = (win @ centered) / np.sum(centered ** 2)
+        out["slope"] = (win @ centered) / np.sum(centered**2)
     return out
 
 
-def make_features(df, window=30, step=1, sensors=SENSORS, stats=FEATURE_STATS, dropna=True):
+def make_features(
+    df, window=30, step=1, sensors=SENSORS, stats=FEATURE_STATS, dropna=True
+):
     """Roll a window over ``df`` and emit one feature row per window end.
 
     Returns a DataFrame ``[timestamp, <feature columns>, class]`` where timestamp
@@ -94,7 +97,8 @@ def make_features(df, window=30, step=1, sensors=SENSORS, stats=FEATURE_STATS, d
             warnings.warn(
                 f"dead/absent sensors (all-NaN features): {dead_sensors}; "
                 "their feature columns are left NaN",
-                UserWarning, stacklevel=2,
+                UserWarning,
+                stacklevel=2,
             )
         feat = feat.dropna(subset=live)
     return feat.reset_index(drop=True)

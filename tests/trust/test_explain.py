@@ -6,6 +6,7 @@ signed feature contributions (with the additivity check base + sum == prediction
 and global feature importance. The heavy shap.TreeExplainer is injected through
 the SupportsShap protocol, so the wrapper is fully testable with a fake explainer.
 """
+
 import numpy as np
 import pytest
 
@@ -23,6 +24,7 @@ NAMES = ["vibration", "temp", "pressure", "rpm"]
 
 class FakeExplainer:
     """Stand-in for shap.TreeExplainer with deterministic output."""
+
     expected_value = 0.5
 
     def shap_values(self, X):
@@ -59,8 +61,9 @@ def test_top_features_caps_at_available_count():
 
 
 def test_feature_values_are_attached_when_given():
-    e = explain_prediction([0.3, -0.1], ["a", "b"], base_value=0.0,
-                           feature_values=[12.0, 99.0])
+    e = explain_prediction(
+        [0.3, -0.1], ["a", "b"], base_value=0.0, feature_values=[12.0, 99.0]
+    )
     assert e.contributions[0].feature_value == pytest.approx(12.0)
 
 
@@ -71,10 +74,12 @@ def test_explain_prediction_rejects_length_mismatch():
 
 # ----------------------------------------------------------- global importance
 def test_global_importance_is_mean_absolute_shap_sorted_desc():
-    matrix = np.array([
-        [0.1, -0.4, 0.0],
-        [-0.3, 0.2, 0.0],
-    ])
+    matrix = np.array(
+        [
+            [0.1, -0.4, 0.0],
+            [-0.3, 0.2, 0.0],
+        ]
+    )
     names = ["a", "b", "c"]
     gi = global_importance(matrix, names)
     # mean|.|: a=0.2, b=0.3, c=0.0 -> sorted b, a, c
@@ -101,6 +106,8 @@ def test_explain_with_produces_one_explanation_per_row():
     # base_value comes from the explainer's expected_value
     assert out[0].base_value == pytest.approx(0.5)
     # FakeExplainer doubles inputs -> first row contributions are X*2
-    assert [c.shap_value for c in out[0].contributions] == pytest.approx([2.0, 4.0, 6.0, 8.0])
+    assert [c.shap_value for c in out[0].contributions] == pytest.approx(
+        [2.0, 4.0, 6.0, 8.0]
+    )
     # additivity through the wrapper
     assert out[0].predicted_value == pytest.approx(0.5 + 20.0)

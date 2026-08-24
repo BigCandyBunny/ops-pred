@@ -17,6 +17,7 @@ start), integrated one time step at a time:
 
 Pure (math only), UI-agnostic, and labelled provenance "S" (derived/synthetic).
 """
+
 import math
 from dataclasses import dataclass
 
@@ -27,36 +28,44 @@ PROVENANCE = Provenance.SYNTHETIC
 
 @dataclass(frozen=True)
 class BatteryParams:
-    capacity_kwh: float = 4_000.0       # nameplate energy
+    capacity_kwh: float = 4_000.0  # nameplate energy
     max_charge_kw: float = 2_000.0
     max_discharge_kw: float = 2_000.0
     charge_efficiency: float = 0.96
     discharge_efficiency: float = 0.96
-    soc_min: float = 0.10               # usable window (fraction of faded capacity)
+    soc_min: float = 0.10  # usable window (fraction of faded capacity)
     soc_max: float = 0.95
     # thermal (lumped): kWh of loss raise the cell by 1/thermal_mass °C; it sheds
     # cooling_coeff * ΔT (kW) to ambient.
     thermal_mass_kwh_per_c: float = 80.0
     cooling_coeff_kw_per_c: float = 8.0
     # ageing
-    cycle_life: float = 5_000.0         # equivalent full cycles to end-of-life
-    eol_fade: float = 0.20              # SoH lost at cycle_life (20 %)
+    cycle_life: float = 5_000.0  # equivalent full cycles to end-of-life
+    eol_fade: float = 0.20  # SoH lost at cycle_life (20 %)
     temp_ref_c: float = 25.0
-    temp_accel_per_10c: float = 2.0     # ageing doubles per +10 °C above ref
+    temp_accel_per_10c: float = 2.0  # ageing doubles per +10 °C above ref
 
     def __post_init__(self):
         if self.capacity_kwh <= 0:
             raise ValueError(f"capacity_kwh must be > 0, got {self.capacity_kwh}")
         if not 0.0 < self.charge_efficiency <= 1.0:
-            raise ValueError(f"charge_efficiency must be in (0, 1], got {self.charge_efficiency}")
+            raise ValueError(
+                f"charge_efficiency must be in (0, 1], got {self.charge_efficiency}"
+            )
         if not 0.0 < self.discharge_efficiency <= 1.0:
-            raise ValueError(f"discharge_efficiency must be in (0, 1], got {self.discharge_efficiency}")
+            raise ValueError(
+                f"discharge_efficiency must be in (0, 1], got {self.discharge_efficiency}"
+            )
         if self.max_charge_kw < 0 or self.max_discharge_kw < 0:
             raise ValueError("max charge/discharge power must be >= 0")
         if not 0.0 <= self.soc_min < self.soc_max <= 1.0:
-            raise ValueError(f"need 0 <= soc_min < soc_max <= 1, got [{self.soc_min}, {self.soc_max}]")
+            raise ValueError(
+                f"need 0 <= soc_min < soc_max <= 1, got [{self.soc_min}, {self.soc_max}]"
+            )
         if self.thermal_mass_kwh_per_c <= 0:
-            raise ValueError(f"thermal_mass_kwh_per_c must be > 0, got {self.thermal_mass_kwh_per_c}")
+            raise ValueError(
+                f"thermal_mass_kwh_per_c must be > 0, got {self.thermal_mass_kwh_per_c}"
+            )
         if self.cooling_coeff_kw_per_c < 0:
             raise ValueError("cooling_coeff_kw_per_c must be >= 0")
         if self.cycle_life <= 0:
@@ -69,18 +78,18 @@ class BatteryParams:
 class BatteryState:
     stored_kwh: float
     temperature_c: float
-    soh: float                 # state of health in (0, 1]; usable = capacity * soh
-    throughput_kwh: float      # cumulative energy moved through storage
+    soh: float  # state of health in (0, 1]; usable = capacity * soh
+    throughput_kwh: float  # cumulative energy moved through storage
     provenance: Provenance = PROVENANCE
 
 
 @dataclass(frozen=True)
 class BatteryStep:
-    state: BatteryState        # state *after* the step
-    power_kw: float            # actual terminal power (>0 charge, <0 discharge)
+    state: BatteryState  # state *after* the step
+    power_kw: float  # actual terminal power (>0 charge, <0 discharge)
     energy_to_storage_kwh: float  # signed Δ in stored energy (+in / -out)
-    loss_kwh: float            # round-trip loss to heat this step
-    clamped: bool              # request was limited by a power/SoC bound
+    loss_kwh: float  # round-trip loss to heat this step
+    clamped: bool  # request was limited by a power/SoC bound
 
 
 class Battery:
@@ -125,8 +134,8 @@ class Battery:
             loss = terminal - into
             power_kw = terminal / dt_h
             delta, through = into, into
-        else:         # ---- discharge
-            terminal = (-req) * dt_h                 # energy delivered to the bus
+        else:  # ---- discharge
+            terminal = (-req) * dt_h  # energy delivered to the bus
             drawn = terminal / p.discharge_efficiency
             available = max(0.0, stored - lo)
             if drawn > available:

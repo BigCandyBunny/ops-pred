@@ -6,6 +6,7 @@ linear trend, which is what flags the drift and oscillation that precede a fault
 The window's label is the state at its end, so a model learns "this recent shape
 => this event".
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -159,15 +160,22 @@ def test_split_xy_separates_features_from_label():
 
 
 def test_binary_target_marks_faults_including_transients():
-    labels = pd.Series([0, 3, 103, 0, 9])  # normal, fault, transient-fault, normal, fault
+    labels = pd.Series(
+        [0, 3, 103, 0, 9]
+    )  # normal, fault, transient-fault, normal, fault
     y = binary_target(labels)
     assert y.tolist() == [0, 1, 1, 0, 1]
 
 
 # ------------------------------------------------------------------ integration
 def test_integration_on_synthetic_instance():
-    df = synthetic_instance(n_normal=300, n_transient=60, n_fault=300,
-                            fault=EventClass.SEVERE_SLUGGING, seed=11)
+    df = synthetic_instance(
+        n_normal=300,
+        n_transient=60,
+        n_fault=300,
+        fault=EventClass.SEVERE_SLUGGING,
+        seed=11,
+    )
     feat = make_features(df, window=30, step=5)
     X, y = split_xy(feat)
     assert np.isfinite(X.to_numpy()).all()

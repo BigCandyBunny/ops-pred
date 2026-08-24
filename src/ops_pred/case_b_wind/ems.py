@@ -27,6 +27,7 @@ Trust:
 
 Pure orchestration over the (tested) physics; returns :class:`EMSDecision` dataclasses.
 """
+
 import math
 from dataclasses import dataclass
 
@@ -48,9 +49,9 @@ from .system import cosim_step
 
 @dataclass(frozen=True)
 class Dispatch:
-    battery_setpoint: float      # kW; >0 charge, <0 discharge
-    export_setpoint: float       # kW
-    reserve_soc: float           # policy SoC floor the dispatch protects
+    battery_setpoint: float  # kW; >0 charge, <0 discharge
+    export_setpoint: float  # kW
+    reserve_soc: float  # policy SoC floor the dispatch protects
 
 
 @dataclass(frozen=True)
@@ -58,23 +59,34 @@ class EMSDecision:
     turbine_kw: float
     pdm_risk: float
     component: Component | None
-    proposed: Dispatch           # what the controller wanted
-    dispatch: Dispatch           # what was actually applied (== proposed if executed)
+    proposed: Dispatch  # what the controller wanted
+    dispatch: Dispatch  # what was actually applied (== proposed if executed)
     action: ProposedAction
     gate: GateResult
-    system: object               # SystemStep from the applied dispatch
+    system: object  # SystemStep from the applied dispatch
     drift_band: DriftBand
     requires_human: bool
-    executed: bool               # whether the proposed (vs fallback) dispatch ran
+    executed: bool  # whether the proposed (vs fallback) dispatch ran
     audit_seq: int | None
     summary: str
 
 
 class EnergyManagementSystem:
-    def __init__(self, battery, grid, *, autonomy_level=AutonomyLevel.AUTO_BOUNDED,
-                 guardrails=None, audit=None, actor="wind-ems", dt_h=1.0 / 6.0,
-                 risk_export_derate=0.6, risk_reserve_frac=0.5,
-                 price_eur_per_kwh=0.08, curtail_threshold=0.05):
+    def __init__(
+        self,
+        battery,
+        grid,
+        *,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=None,
+        audit=None,
+        actor="wind-ems",
+        dt_h=1.0 / 6.0,
+        risk_export_derate=0.6,
+        risk_reserve_frac=0.5,
+        price_eur_per_kwh=0.08,
+        curtail_threshold=0.05,
+    ):
         self.battery = battery
         self.grid = grid
         self.autonomy_level = autonomy_level
@@ -117,8 +129,13 @@ class EnergyManagementSystem:
 
     def _classify(self, proposed, export_demand_kw, pdm_risk):
         if export_demand_kw > 0:
-            reduction = min(1.0, max(
-                0.0, (export_demand_kw - proposed.export_setpoint) / export_demand_kw))
+            reduction = min(
+                1.0,
+                max(
+                    0.0,
+                    (export_demand_kw - proposed.export_setpoint) / export_demand_kw,
+                ),
+            )
         else:
             reduction = 0.0
         severity = min(5, 1 + math.ceil(4 * reduction))
@@ -128,15 +145,21 @@ class EnergyManagementSystem:
         if reduction > self.curtail_threshold:
             kind = "curtail_export"
             confidence = min(1.0, max(0.0, pdm_risk))
-            summary = (f"de-risk export -> {proposed.export_setpoint:.0f} kW "
-                       f"(risk={pdm_risk:.2f}, sev {severity})")
+            summary = (
+                f"de-risk export -> {proposed.export_setpoint:.0f} kW "
+                f"(risk={pdm_risk:.2f}, sev {severity})"
+            )
         else:
             kind = "dispatch"
             confidence = 0.95
             summary = f"routine dispatch: export {proposed.export_setpoint:.0f} kW"
         return ProposedAction(
-            kind=kind, confidence=float(confidence), severity=int(severity),
-            reversible=True, est_cost_eur=float(cost), summary=summary,
+            kind=kind,
+            confidence=float(confidence),
+            severity=int(severity),
+            reversible=True,
+            est_cost_eur=float(cost),
+            summary=summary,
         )
 
     def _gate(self, action, drift_band):
@@ -145,13 +168,24 @@ class EnergyManagementSystem:
             reasons = gate.reasons + (
                 "input drift significant — model may be operating out of distribution",
             )
-            return GateResult(Decision.REQUIRE_APPROVAL, gate.level, reasons,
-                              requires_human=True)
+            return GateResult(
+                Decision.REQUIRE_APPROVAL, gate.level, reasons, requires_human=True
+            )
         return gate
 
     # -- act + record --------------------------------------------------------
-    def step(self, *, turbine_kw, export_demand_kw, battery_state, prev_export_kw,
-             pdm_risk=0.0, component=None, conditions=None, drift_band=DriftBand.STABLE):
+    def step(
+        self,
+        *,
+        turbine_kw,
+        export_demand_kw,
+        battery_state,
+        prev_export_kw,
+        pdm_risk=0.0,
+        component=None,
+        conditions=None,
+        drift_band=DriftBand.STABLE,
+    ):
         conditions = conditions or GridConditions()
         risk = self._safe_risk(pdm_risk)  # NaN/inf -> max protection, recorded as such
         proposed = self._propose(turbine_kw, export_demand_kw, battery_state, risk)
@@ -159,13 +193,22 @@ class EnergyManagementSystem:
         gate = self._gate(action, drift_band)
 
         executed = gate.decision is Decision.EXECUTE
-        applied = proposed if executed else self._safe_fallback(
-            turbine_kw, prev_export_kw, battery_state)
+        applied = (
+            proposed
+            if executed
+            else self._safe_fallback(turbine_kw, prev_export_kw, battery_state)
+        )
 
         system = cosim_step(
-            turbine_kw, applied.battery_setpoint, applied.export_setpoint,
-            self.battery, battery_state, self.grid, prev_export_kw,
-            dt_h=self.dt_h, conditions=conditions,
+            turbine_kw,
+            applied.battery_setpoint,
+            applied.export_setpoint,
+            self.battery,
+            battery_state,
+            self.grid,
+            prev_export_kw,
+            dt_h=self.dt_h,
+            conditions=conditions,
         )
         decision = EMSDecision(
             turbine_kw=turbine_kw,
@@ -180,14 +223,25 @@ class EnergyManagementSystem:
             requires_human=gate.requires_human,
             executed=executed,
             audit_seq=None,
-            summary=(f"{action.kind}: applied export "
-                     f"{applied.export_setpoint:.0f} kW, battery "
-                     f"{applied.battery_setpoint:+.0f} kW; gate={gate.decision.value}."),
+            summary=(
+                f"{action.kind}: applied export "
+                f"{applied.export_setpoint:.0f} kW, battery "
+                f"{applied.battery_setpoint:+.0f} kW; gate={gate.decision.value}."
+            ),
         )
         return self._with_audit(decision)
 
-    def run(self, *, turbine_kw, export_demand_kw, pdm_risk, initial_state,
-            components=None, conditions=None, drift_band=DriftBand.STABLE):
+    def run(
+        self,
+        *,
+        turbine_kw,
+        export_demand_kw,
+        pdm_risk,
+        initial_state,
+        components=None,
+        conditions=None,
+        drift_band=DriftBand.STABLE,
+    ):
         """Roll :meth:`step` over equal-length series, carrying state + export forward."""
         turbine = np.asarray(turbine_kw, dtype=float)
         n = len(turbine)
@@ -195,12 +249,17 @@ class EnergyManagementSystem:
         # any sequence-typed argument must match the turbine series length; a scalar
         # broadcasts. Validate up front so a short series fails clearly (not mid-loop
         # with an IndexError and a half-built audit chain).
-        for name, seq in (("export_demand_kw", export_demand_kw), ("pdm_risk", pdm_risk),
-                          ("components", components), ("conditions", conditions),
-                          ("drift_band", drift_band)):
+        for name, seq in (
+            ("export_demand_kw", export_demand_kw),
+            ("pdm_risk", pdm_risk),
+            ("components", components),
+            ("conditions", conditions),
+            ("drift_band", drift_band),
+        ):
             if isinstance(seq, (list, tuple, np.ndarray)) and len(seq) != n:
                 raise ValueError(
-                    f"{name} has length {len(seq)} but turbine_kw has length {n}")
+                    f"{name} has length {len(seq)} but turbine_kw has length {n}"
+                )
 
         def _at(seq, i, default):
             if seq is None:

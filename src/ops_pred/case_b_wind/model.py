@@ -25,6 +25,7 @@ Two trust-instrumented estimators over the windowed features (:mod:`features`):
 
 UI-agnostic: returns dataclasses, arrays, and Intervals — no plotting.
 """
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -46,7 +47,7 @@ from .data import FAULT_COMPONENT_COL, HEALTH_STATE_COL
 @dataclass(frozen=True)
 class RULMetrics:
     mae: float
-    coverage: float    # empirical fraction of truths inside the conformal band
+    coverage: float  # empirical fraction of truths inside the conformal band
     mean_width: float
     n: int
 
@@ -57,9 +58,9 @@ class PreFailureClassifier:
 
     def __init__(self, **predictor_kwargs):
         self.predictor_kwargs = predictor_kwargs
-        self.models_ = {}                 # Component -> FailurePredictor
-        self.trained_components_ = ()     # ordered tuple of Component
-        self.skipped_components_ = ()     # components seen but not trainable
+        self.models_ = {}  # Component -> FailurePredictor
+        self.trained_components_ = ()  # ordered tuple of Component
+        self.skipped_components_ = ()  # components seen but not trainable
 
     def _component_target(self, features, component):
         """1 where the window is PRE_FAILURE of ``component``, else 0."""
@@ -105,8 +106,10 @@ class PreFailureClassifier:
     def proba_by_component(self, X):
         """Dict ``Component -> calibrated P`` for every trained component."""
         self._check_fitted()
-        return {c: np.asarray(m.predict_proba(X), dtype=float)
-                for c, m in self.models_.items()}
+        return {
+            c: np.asarray(m.predict_proba(X), dtype=float)
+            for c, m in self.models_.items()
+        }
 
     def _proba_matrix(self, X):
         probs = self.proba_by_component(X)
@@ -151,8 +154,14 @@ class PreFailureClassifier:
 class RULRegressor:
     """XGBoost time-to-failure regressor with split-conformal prediction intervals."""
 
-    def __init__(self, alpha=0.1, calibration_fraction=0.3, random_state=0,
-                 n_estimators=200, max_depth=4):
+    def __init__(
+        self,
+        alpha=0.1,
+        calibration_fraction=0.3,
+        random_state=0,
+        n_estimators=200,
+        max_depth=4,
+    ):
         self.alpha = alpha
         self.calibration_fraction = calibration_fraction
         self.random_state = random_state
@@ -176,7 +185,9 @@ class RULRegressor:
         Xm = self._frame(X)
         # split-conformal: proper-train fits the model, calibration set sizes the band
         Xtr, Xcal, ytr, ycal = train_test_split(
-            Xm, y, test_size=self.calibration_fraction,
+            Xm,
+            y,
+            test_size=self.calibration_fraction,
             random_state=self.random_state,
         )
         self._model = XGBRegressor(

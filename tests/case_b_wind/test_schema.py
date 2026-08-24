@@ -8,6 +8,7 @@ time-to-failure target for the RUL regressor. Pure and dependency-light.
 
 Refs: EDP Open Data (edp.com/en/innovation/data); OpenWindSCADA.
 """
+
 import pytest
 
 from ops_pred.case_b_wind.schema import (
@@ -33,15 +34,26 @@ def test_required_columns_are_timestamp_turbine_then_signals():
     assert REQUIRED_COLUMNS[2:] == SIGNALS
     assert len(set(SIGNALS)) == len(SIGNALS)
     # the thermal signals that carry the degradation signature must be present
-    for s in ("gearbox_bearing_temp", "generator_bearing_temp", "transformer_temp",
-              "ambient_temp", "power", "wind_speed"):
+    for s in (
+        "gearbox_bearing_temp",
+        "generator_bearing_temp",
+        "transformer_temp",
+        "ambient_temp",
+        "power",
+        "wind_speed",
+    ):
         assert s in SIGNALS
 
 
 def test_components_cover_the_logbook_taxonomy():
     names = {c.name for c in Component}
-    assert names == {"GEARBOX", "GENERATOR", "GENERATOR_BEARING",
-                     "TRANSFORMER", "HYDRAULIC_GROUP"}
+    assert names == {
+        "GEARBOX",
+        "GENERATOR",
+        "GENERATOR_BEARING",
+        "TRANSFORMER",
+        "HYDRAULIC_GROUP",
+    }
 
 
 def test_provenance_uses_r_s_codes():

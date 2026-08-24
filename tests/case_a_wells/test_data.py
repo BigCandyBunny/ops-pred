@@ -6,6 +6,7 @@ fixture lacks: a datetime index, missing sensor columns, and NaN sensor/label
 values. load_or_synthetic falls back to the generator when data/raw is empty, so
 the app and tests run with or without the multi-GB download.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -27,8 +28,15 @@ from ops_pred.case_a_wells.data import (
 )
 
 
-def _write_fake_3w(root, cls, n=30, missing_sensor=None, nan_label_rows=(),
-                   label_column=LABEL_COL, name="inst.parquet"):
+def _write_fake_3w(
+    root,
+    cls,
+    n=30,
+    missing_sensor=None,
+    nan_label_rows=(),
+    label_column=LABEL_COL,
+    name="inst.parquet",
+):
     """Write a 3W-like parquet: datetime index named 'timestamp', sensors, class."""
     idx = pd.date_range("2024-01-01", periods=n, freq="s")
     rng = np.random.default_rng(0)
@@ -98,10 +106,12 @@ def test_load_instance_drops_nan_label_rows(tmp_path):
 def test_load_instance_handles_label_as_index(tmp_path):
     # a parquet where timestamp is a column but `class` is the (named) index
     n = 10
-    df = pd.DataFrame({
-        TIMESTAMP: pd.date_range("2024-01-01", periods=n, freq="s"),
-        **{s: np.arange(n, dtype=float) for s in SENSORS},
-    }).set_index(pd.Index([3] * n, name=LABEL_COL))
+    df = pd.DataFrame(
+        {
+            TIMESTAMP: pd.date_range("2024-01-01", periods=n, freq="s"),
+            **{s: np.arange(n, dtype=float) for s in SENSORS},
+        }
+    ).set_index(pd.Index([3] * n, name=LABEL_COL))
     path = tmp_path / "label_idx.parquet"
     df.to_parquet(path)
     out = load_instance(path)

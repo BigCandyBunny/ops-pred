@@ -6,6 +6,7 @@ calibrated probability + SHAP + AUC/accuracy/ECE), so it lives in
 cross-case coupling. It is re-exported here as :class:`FailurePredictor` so Case A's
 features/agent/figures/pipeline import sites are unchanged.
 """
+
 from ..common.predictor import FailurePredictor, Metrics, Prediction
 
 __all__ = ["FailurePredictor", "Metrics", "Prediction"]

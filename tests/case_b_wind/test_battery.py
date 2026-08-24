@@ -8,6 +8,7 @@ temperature) fades the state of health. The headline invariant is energy
 conservation at the terminals: ``power_kw * dt == Δstored + loss``. Derived/synthetic
 component, so it carries provenance "S".
 """
+
 import numpy as np
 import pytest
 
@@ -16,12 +17,20 @@ from ops_pred.case_b_wind.battery import Battery, BatteryParams, BatteryState
 
 
 # --------------------------------------------------------------- guard rails
-@pytest.mark.parametrize("bad", [
-    dict(capacity_kwh=0.0), dict(charge_efficiency=0.0), dict(charge_efficiency=1.5),
-    dict(discharge_efficiency=0.0), dict(cycle_life=0.0),
-    dict(thermal_mass_kwh_per_c=0.0), dict(soc_min=0.9, soc_max=0.5),
-    dict(max_charge_kw=-1.0), dict(eol_fade=1.0),
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(capacity_kwh=0.0),
+        dict(charge_efficiency=0.0),
+        dict(charge_efficiency=1.5),
+        dict(discharge_efficiency=0.0),
+        dict(cycle_life=0.0),
+        dict(thermal_mass_kwh_per_c=0.0),
+        dict(soc_min=0.9, soc_max=0.5),
+        dict(max_charge_kw=-1.0),
+        dict(eol_fade=1.0),
+    ],
+)
 def test_battery_params_reject_degenerate_values(bad):
     with pytest.raises(ValueError):
         BatteryParams(**bad)
@@ -33,6 +42,7 @@ def test_battery_step_rejects_non_finite_request():
     for bad in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(ValueError):
             b.step(s0, request_kw=bad, dt_h=1.0 / 6.0)
+
 
 DT = 1.0 / 6.0  # 10-minute step, hours
 
@@ -153,10 +163,18 @@ def test_soh_decreases_monotonically_with_use(battery):
 def test_high_temperature_accelerates_ageing():
     params = BatteryParams()
     b = Battery(params)
-    cool = b.step(b.initial_state(soc=0.5, temperature_c=15.0),
-                  request_kw=2000.0, dt_h=DT, ambient_c=15.0)
-    hot = b.step(b.initial_state(soc=0.5, temperature_c=45.0),
-                 request_kw=2000.0, dt_h=DT, ambient_c=45.0)
+    cool = b.step(
+        b.initial_state(soc=0.5, temperature_c=15.0),
+        request_kw=2000.0,
+        dt_h=DT,
+        ambient_c=15.0,
+    )
+    hot = b.step(
+        b.initial_state(soc=0.5, temperature_c=45.0),
+        request_kw=2000.0,
+        dt_h=DT,
+        ambient_c=45.0,
+    )
     cool_fade = 1.0 - cool.state.soh
     hot_fade = 1.0 - hot.state.soh
     assert hot_fade > cool_fade

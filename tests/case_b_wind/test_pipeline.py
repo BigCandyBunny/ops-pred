@@ -5,6 +5,7 @@ gated EMS co-sim -> figures -> governance, returning a CaseBResult the Streamlit
 displays. This is the seam that smoke-tests the whole Case B flow without a browser:
 models train on a turbine-disjoint split and everything is shown on a held-out turbine.
 """
+
 import pandas as pd
 import plotly.graph_objects as go
 import pytest
@@ -25,8 +26,9 @@ _OK = HealthState.HEALTHY.value
 
 def _feat(rows):
     """Minimal frame with turbine_id + health_state for the split helper."""
-    return pd.DataFrame({TURBINE_COL: [t for t, _ in rows],
-                         HEALTH_STATE_COL: [s for _, s in rows]})
+    return pd.DataFrame(
+        {TURBINE_COL: [t for t, _ in rows], HEALTH_STATE_COL: [s for _, s in rows]}
+    )
 
 
 # -------------------------------------------------- held-out turbine selection
@@ -45,9 +47,16 @@ def test_choose_test_turbines_empty_when_only_one_failing_turbine():
     feat = _feat([("T01", _PRE), ("T02", _OK), ("T03", _OK)])
     assert _choose_test_turbines(feat, ("T03", "T04")) == ()
 
+
 FIGURE_KEYS = {
-    "power_curve", "degradation_trend", "shap_drivers", "rul_band",
-    "gate_timeline", "soc_trajectory", "dispatch_timeline", "energy_yield_panel",
+    "power_curve",
+    "degradation_trend",
+    "shap_drivers",
+    "rul_band",
+    "gate_timeline",
+    "soc_trajectory",
+    "dispatch_timeline",
+    "energy_yield_panel",
 }
 
 
@@ -59,9 +68,9 @@ def result():
 def test_falls_back_to_synthetic_and_assembles(result):
     assert isinstance(result, CaseBResult)
     assert result.data_source == "synthetic"
-    assert result.rep_turbine in ("T03", "T04")        # a held-out turbine
+    assert result.rep_turbine in ("T03", "T04")  # a held-out turbine
     assert result.metrics_are_held_out is True
-    assert result.classifier_metrics                   # non-empty held-out metrics
+    assert result.classifier_metrics  # non-empty held-out metrics
 
 
 def test_all_eight_figures_are_plotly_objects(result):
@@ -70,9 +79,11 @@ def test_all_eight_figures_are_plotly_objects(result):
 
 
 def test_classifier_separates_heldout_components(result):
-    assert set(result.trained_components) == {Component.GEARBOX,
-                                              Component.GENERATOR_BEARING}
-    assert result.classifier_metrics                    # at least one evaluable
+    assert set(result.trained_components) == {
+        Component.GEARBOX,
+        Component.GENERATOR_BEARING,
+    }
+    assert result.classifier_metrics  # at least one evaluable
     for comp, m in result.classifier_metrics.items():
         assert m.auc > 0.7, f"{comp} AUC {m.auc}"
 
@@ -86,7 +97,7 @@ def test_governance_covers_all_five_frameworks(result):
     gov = result.governance
     assert isinstance(gov, ComplianceReport)
     assert gov.coverage_ratio == pytest.approx(1.0)
-    assert set(gov.by_framework) == set(Framework)      # incl. IEC 61400 + grid code
+    assert set(gov.by_framework) == set(Framework)  # incl. IEC 61400 + grid code
 
 
 def test_pipeline_produces_gated_decisions_and_audit_chain(result):
@@ -99,6 +110,11 @@ def test_pipeline_produces_gated_decisions_and_audit_chain(result):
 
 def test_energy_balance_conserved_across_the_run(result):
     e = result.energy
-    rhs = (e["delivered"] + e["grid_loss"] + e["stored_delta"]
-           + e["battery_loss"] + e["curtailed"])
+    rhs = (
+        e["delivered"]
+        + e["grid_loss"]
+        + e["stored_delta"]
+        + e["battery_loss"]
+        + e["curtailed"]
+    )
     assert e["turbine"] == pytest.approx(rhs, abs=1e-6)

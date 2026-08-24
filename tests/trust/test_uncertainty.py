@@ -9,6 +9,7 @@ Two trust mechanisms live here:
   is the parametric form; split-conformal (``conformal_*``) gives a distribution-free
   coverage guarantee, validated by ``empirical_coverage``.
 """
+
 import math
 
 import numpy as np

@@ -10,6 +10,20 @@ EU AI Act / NIS2 / IEC 62443 requirements.
   pre-failure classifier + conformal RUL), a gated failure-handling agent, and a
   higher-fidelity battery + grid co-simulation under a gated energy-management controller. *(complete)*
 
+## The gate
+
+```
+make check      # ruff format --check + pytest — what CI runs
+make lint       # ruff check      (83 findings, not yet gating)
+make typecheck  # pyright         (131 errors, not yet gating)
+make fix        # apply the formatting the gate only checks for
+```
+
+CI runs `make check` and so does the `guard.py ci` pre-push hook, so what fails
+on a runner is what fails locally. `lint` and `typecheck` are named exclusions
+with counted baselines rather than silent omissions — see the Makefile for why
+the import cleanup is staged separately.
+
 ## Architecture principle
 
 UI-agnostic core. All analytics, models, the agentic loop, and the trust instrumentation live in

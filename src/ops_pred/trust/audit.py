@@ -20,6 +20,7 @@ each entry (e.g. Ed25519) with a key held outside the writer — deliberately le
 as a future enhancement. This still supplies the EU AI Act Art. 12 record-keeping
 evidence the rest of the trust layer writes into.
 """
+
 import hashlib
 import json
 from dataclasses import dataclass
@@ -124,7 +125,9 @@ def verify_chain(entries, expected_tip=None, expected_length=None):
     prev_hash = GENESIS_HASH
     for i, e in enumerate(entries):
         if e.seq != i:
-            return VerifyResult(False, e.seq, f"seq {e.seq} out of order at position {i}")
+            return VerifyResult(
+                False, e.seq, f"seq {e.seq} out of order at position {i}"
+            )
         if e.prev_hash != prev_hash:
             return VerifyResult(False, e.seq, "broken link to previous entry")
         expected = _compute_hash(
@@ -136,10 +139,15 @@ def verify_chain(entries, expected_tip=None, expected_length=None):
 
     last_seq = entries[-1].seq if len(entries) else None
     if expected_length is not None and len(entries) != expected_length:
-        return VerifyResult(False, last_seq,
-                            f"length {len(entries)} != expected {expected_length} "
-                            "(chain truncated?)")
+        return VerifyResult(
+            False,
+            last_seq,
+            f"length {len(entries)} != expected {expected_length} (chain truncated?)",
+        )
     if expected_tip is not None and prev_hash != expected_tip:
-        return VerifyResult(False, last_seq, "tip does not match external anchor "
-                            "(chain truncated or rewritten?)")
+        return VerifyResult(
+            False,
+            last_seq,
+            "tip does not match external anchor (chain truncated or rewritten?)",
+        )
     return VerifyResult(True, None, "intact")

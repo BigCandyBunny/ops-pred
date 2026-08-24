@@ -19,6 +19,7 @@ end. EXCLUDED windows (machine down or recovering) are dropped. The frame keeps
 ``timestamp`` and ``turbine_id`` so splits can be done by turbine/time — never
 shuffle windows across a failure (leakage).
 """
+
 import warnings
 
 import numpy as np
@@ -123,7 +124,7 @@ def _window_stats(values, window, stats):
     if "slope" in stats:
         k = np.arange(window, dtype=float)
         centered = k - k.mean()
-        out["slope"] = (win @ centered) / np.sum(centered ** 2)
+        out["slope"] = (win @ centered) / np.sum(centered**2)
     return out
 
 
@@ -188,7 +189,8 @@ def make_features(scada, window=18, step=3, stats=FEATURE_STATS, dropna=True):
             warnings.warn(
                 f"dead/absent signals (all-NaN features): {dead_sources}; "
                 "their feature columns are left NaN",
-                UserWarning, stacklevel=2,
+                UserWarning,
+                stacklevel=2,
             )
         feat = feat.dropna(subset=live)
 

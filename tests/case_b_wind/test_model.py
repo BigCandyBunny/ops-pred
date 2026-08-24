@@ -14,6 +14,7 @@ Trained and evaluated with a turbine-disjoint split (no failure's pre-failure cl
 leaks across train/test). The synthetic farm injects a strong degradation ramp, so
 the classes/RUL signal are genuinely learnable.
 """
+
 import numpy as np
 import pytest
 
@@ -45,8 +46,9 @@ def _farm_features(seed=1):
         ("T03", Component.GEARBOX, 14),
         ("T04", Component.GENERATOR_BEARING, 14),
     ]
-    scada, log = synthetic_farm(turbines=("T01", "T02", "T03", "T04"),
-                                days=20, seed=seed, failures=failures)
+    scada, log = synthetic_farm(
+        turbines=("T01", "T02", "T03", "T04"), days=20, seed=seed, failures=failures
+    )
     scada = filter_operational(scada)
     labelled = label_scada(scada, log, horizon_hours=48.0)
     return make_features(labelled, window=18, step=6)
@@ -67,7 +69,8 @@ def classifier(split):
 
 def test_trains_one_model_per_component_with_failures(classifier):
     assert set(classifier.trained_components_) == {
-        Component.GEARBOX, Component.GENERATOR_BEARING
+        Component.GEARBOX,
+        Component.GENERATOR_BEARING,
     }
 
 

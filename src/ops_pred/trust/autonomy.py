@@ -15,6 +15,7 @@ Ladder semantics:
 This is the human-oversight + traceability spine the rest of the trust layer
 hangs off of.
 """
+
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
@@ -46,15 +47,11 @@ class ProposedAction:
 
     def __post_init__(self):
         if not 0.0 <= self.confidence <= 1.0:
-            raise ValueError(
-                f"confidence must be in [0, 1], got {self.confidence!r}"
-            )
+            raise ValueError(f"confidence must be in [0, 1], got {self.confidence!r}")
         if self.severity < 0:
             raise ValueError(f"severity must be >= 0, got {self.severity!r}")
         if self.est_cost_eur < 0:
-            raise ValueError(
-                f"est_cost_eur must be >= 0, got {self.est_cost_eur!r}"
-            )
+            raise ValueError(f"est_cost_eur must be >= 0, got {self.est_cost_eur!r}")
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,7 @@ catches a fraction of events early (shorter planned downtime) at the cost of som
 false alarms. All arithmetic, so it is unit-tested directly; the Streamlit sidebar
 just feeds it assumptions.
 """
+
 import pytest
 
 from ops_pred.case_a_wells.roi import (
@@ -43,7 +44,9 @@ def test_summary_reports_savings_from_assumptions():
     s = roi_summary(base, pred)
     assert s["annual_savings_eur"] == pytest.approx(14_400_000.0 - 4_860_000.0)
     assert s["downtime_avoided_hours"] == pytest.approx(288.0 - 96.0)
-    assert s["savings_pct"] == pytest.approx((14_400_000 - 4_860_000) / 14_400_000 * 100)
+    assert s["savings_pct"] == pytest.approx(
+        (14_400_000 - 4_860_000) / 14_400_000 * 100
+    )
 
 
 def test_invalid_detection_rate_rejected():

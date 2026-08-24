@@ -25,6 +25,7 @@ operational, domain-specific actions:
 
 Pure orchestration: returns :class:`TurbineDecision` dataclasses, no UI.
 """
+
 from dataclasses import dataclass
 
 from ..trust.autonomy import (
@@ -72,13 +73,25 @@ class TurbineDecision:
 
 
 class FailureHandlingAgent:
-    def __init__(self, classifier, rul_regressor, *,
-                 autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=None,
-                 audit=None, turbine_id="T07", risk_threshold=0.5,
-                 drift_reference=None, actor="wind-pdm-agent", n_drivers=5,
-                 curtail_hours=12.0, derate_hours=48.0,
-                 work_order_cost_eur=3_000.0, derate_cost_eur=8_000.0,
-                 curtail_cost_eur=25_000.0):
+    def __init__(
+        self,
+        classifier,
+        rul_regressor,
+        *,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=None,
+        audit=None,
+        turbine_id="T07",
+        risk_threshold=0.5,
+        drift_reference=None,
+        actor="wind-pdm-agent",
+        n_drivers=5,
+        curtail_hours=12.0,
+        derate_hours=48.0,
+        work_order_cost_eur=3_000.0,
+        derate_cost_eur=8_000.0,
+        curtail_cost_eur=25_000.0,
+    ):
         self.classifier = classifier
         self.rul_regressor = rul_regressor
         self.autonomy_level = autonomy_level
@@ -112,21 +125,38 @@ class FailureHandlingAgent:
         # conservative trigger: act on the soonest plausible failure, not the point
         rul_low = rul_interval.low if rul_interval is not None else rul_point
         comp_name = component.name if component is not None else "unknown"
-        band = (f"{rul_interval.low:.0f}-{rul_interval.high:.0f} h"
-                if rul_interval is not None else f"~{rul_point:.0f} h")
+        band = (
+            f"{rul_interval.low:.0f}-{rul_interval.high:.0f} h"
+            if rul_interval is not None
+            else f"~{rul_point:.0f} h"
+        )
 
         if rul_low <= self.curtail_hours:
-            kind, cost, severity = "curtail_turbine", self.curtail_cost_eur, max(severity, 4)
+            kind, cost, severity = (
+                "curtail_turbine",
+                self.curtail_cost_eur,
+                max(severity, 4),
+            )
         elif rul_low <= self.derate_hours:
-            kind, cost, severity = "derate_turbine", self.derate_cost_eur, max(severity, 3)
+            kind, cost, severity = (
+                "derate_turbine",
+                self.derate_cost_eur,
+                max(severity, 3),
+            )
         else:
             kind, cost = "create_work_order", self.work_order_cost_eur
 
-        summary = (f"{kind.replace('_', ' ')} on {self.turbine_id} — {comp_name} "
-                   f"degradation, RUL {band}")
+        summary = (
+            f"{kind.replace('_', ' ')} on {self.turbine_id} — {comp_name} "
+            f"degradation, RUL {band}"
+        )
         return ProposedAction(
-            kind=kind, confidence=float(risk), severity=int(severity),
-            reversible=True, est_cost_eur=float(cost), summary=summary,
+            kind=kind,
+            confidence=float(risk),
+            severity=int(severity),
+            reversible=True,
+            est_cost_eur=float(cost),
+            summary=summary,
         )
 
     def _gate(self, action, drift_band):
@@ -178,11 +208,15 @@ class FailureHandlingAgent:
             requires_human=False,
             executed=False,
             audit_seq=None,
-            summary=(f"No imminent failure on {self.turbine_id} "
-                     f"(risk={risk:.2f}); monitoring."),
+            summary=(
+                f"No imminent failure on {self.turbine_id} "
+                f"(risk={risk:.2f}); monitoring."
+            ),
         )
 
-    def _fault_decision(self, risk, component, rul_point, rul_interval, top, drift_band):
+    def _fault_decision(
+        self, risk, component, rul_point, rul_interval, top, drift_band
+    ):
         action = self._recommend_action(risk, component, rul_point, rul_interval)
         gate = self._gate(action, drift_band)
         executed = gate.decision is Decision.EXECUTE
@@ -200,9 +234,11 @@ class FailureHandlingAgent:
             requires_human=gate.requires_human,
             executed=executed,
             audit_seq=None,
-            summary=(f"{component.name} degradation on {self.turbine_id} "
-                     f"(risk={risk:.2f}, RUL~{rul_point:.0f}h); "
-                     f"{action.kind} -> gate={gate.decision.value}."),
+            summary=(
+                f"{component.name} degradation on {self.turbine_id} "
+                f"(risk={risk:.2f}, RUL~{rul_point:.0f}h); "
+                f"{action.kind} -> gate={gate.decision.value}."
+            ),
         )
 
     def _apply_drift_escalation(self, gate, drift_band):
@@ -211,8 +247,9 @@ class FailureHandlingAgent:
             reasons = gate.reasons + (
                 "input drift significant — model may be operating out of distribution",
             )
-            return GateResult(Decision.REQUIRE_APPROVAL, gate.level, reasons,
-                              requires_human=True)
+            return GateResult(
+                Decision.REQUIRE_APPROVAL, gate.level, reasons, requires_human=True
+            )
         return gate
 
     # -- record ---------------------------------------------------------------
@@ -227,17 +264,28 @@ class FailureHandlingAgent:
                 "fault_predicted": decision.fault_predicted,
                 "fault_risk": round(decision.fault_risk, 6),
                 "component": decision.component.name if decision.component else None,
-                "rul_point": (round(decision.rul_point, 3)
-                              if decision.rul_point is not None else None),
-                "rul_low": (round(decision.rul_interval.low, 3)
-                            if decision.rul_interval is not None else None),
-                "rul_high": (round(decision.rul_interval.high, 3)
-                             if decision.rul_interval is not None else None),
+                "rul_point": (
+                    round(decision.rul_point, 3)
+                    if decision.rul_point is not None
+                    else None
+                ),
+                "rul_low": (
+                    round(decision.rul_interval.low, 3)
+                    if decision.rul_interval is not None
+                    else None
+                ),
+                "rul_high": (
+                    round(decision.rul_interval.high, 3)
+                    if decision.rul_interval is not None
+                    else None
+                ),
                 "action": decision.action.kind if decision.action else None,
                 "gate": decision.gate.decision.value if decision.gate else None,
                 "requires_human": decision.requires_human,
                 "executed": decision.executed,
-                "top_driver": decision.top_drivers[0][0] if decision.top_drivers else None,
+                "top_driver": decision.top_drivers[0][0]
+                if decision.top_drivers
+                else None,
             },
         )
         return TurbineDecision(

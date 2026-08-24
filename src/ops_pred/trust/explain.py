@@ -7,6 +7,7 @@ importance (mean |SHAP|). The heavy ``shap.TreeExplainer`` is injected through t
 :class:`SupportsShap` protocol, so this layer is pure and fully testable on the
 numeric arrays SHAP produces — no model or shap import required here.
 """
+
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
@@ -16,6 +17,7 @@ import numpy as np
 @runtime_checkable
 class SupportsShap(Protocol):
     """The slice of shap.TreeExplainer we depend on (injected at the model stage)."""
+
     expected_value: float
 
     def shap_values(self, X): ...
@@ -94,7 +96,8 @@ def explain_with(explainer, X, feature_names):
     sv = np.atleast_2d(np.asarray(explainer.shap_values(rows), dtype=float))
     base = float(explainer.expected_value)
     return [
-        explain_prediction(sv[i], feature_names, base_value=base,
-                           feature_values=rows[i])
+        explain_prediction(
+            sv[i], feature_names, base_value=base, feature_values=rows[i]
+        )
         for i in range(rows.shape[0])
     ]

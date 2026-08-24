@@ -6,6 +6,7 @@ can't assert pixels, so we assert structure (figure type, trace counts/types, ax
 titles, shaded fault regions) and unit-test the two pure helpers (fault_regions,
 roi_summary).
 """
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -45,8 +46,12 @@ def test_fault_regions_empty_when_all_normal():
 
 # --------------------------------------------------------- pure helper: ROI
 def test_roi_summary_computes_savings_and_pct():
-    base = RoiMetrics(downtime_hours=200.0, false_alarm_rate=0.30, annual_cost_eur=1_000_000.0)
-    pred = RoiMetrics(downtime_hours=60.0, false_alarm_rate=0.10, annual_cost_eur=400_000.0)
+    base = RoiMetrics(
+        downtime_hours=200.0, false_alarm_rate=0.30, annual_cost_eur=1_000_000.0
+    )
+    pred = RoiMetrics(
+        downtime_hours=60.0, false_alarm_rate=0.10, annual_cost_eur=400_000.0
+    )
     s = roi_summary(base, pred)
     assert s["downtime_avoided_hours"] == pytest.approx(140.0)
     assert s["annual_savings_eur"] == pytest.approx(600_000.0)
@@ -83,7 +88,9 @@ def test_feature_trend_single_trace_named_for_feature():
 # --------------------------------------------------- domain expert: SHAP, calib
 def test_shap_drivers_is_a_horizontal_bar_of_top_n():
     names = list(SENSORS)
-    expl = explain_prediction([0.4, -0.9, 0.1, 0.3, -0.2, 0.05, 0.0, 0.6], names, base_value=0.0)
+    expl = explain_prediction(
+        [0.4, -0.9, 0.1, 0.3, -0.2, 0.05, 0.0, 0.6], names, base_value=0.0
+    )
     fig = shap_drivers(expl, top_n=3)
     assert isinstance(fig, go.Figure)
     assert len(fig.data) == 1
@@ -117,14 +124,22 @@ def test_drift_bars_one_bar_per_feature():
 
 # ----------------------------------------------------- decision-maker: gates, ROI
 def _decision(prob, executed, gate_decision, seq):
-    pred = Prediction(label=int(prob >= 0.5), probability=prob,
-                      raw_probability=prob, margin=0.0)
+    pred = Prediction(
+        label=int(prob >= 0.5), probability=prob, raw_probability=prob, margin=0.0
+    )
     gate = GateResult(gate_decision, AutonomyLevel.AUTO_BOUNDED, (), not executed)
     return AgentDecision(
-        well_id="A-12", prediction=pred, fault_predicted=prob >= 0.5,
-        action=None, gate=gate, drift_band=DriftBand.STABLE,
-        top_drivers=(), requires_human=not executed, executed=executed,
-        audit_seq=seq, summary="",
+        well_id="A-12",
+        prediction=pred,
+        fault_predicted=prob >= 0.5,
+        action=None,
+        gate=gate,
+        drift_band=DriftBand.STABLE,
+        top_drivers=(),
+        requires_human=not executed,
+        executed=executed,
+        audit_seq=seq,
+        summary="",
     )
 
 

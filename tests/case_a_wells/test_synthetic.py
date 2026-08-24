@@ -5,6 +5,7 @@ A generated instance walks through three labelled regimes — NORMAL, the faulty
 TRANSIENT (class+100), then the STEADY fault — over the 8 instrumented sensors.
 It must satisfy the schema exactly so the real data loader is a drop-in swap later.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -33,7 +34,9 @@ def test_length_is_sum_of_segments():
 
 def test_labels_walk_normal_then_transient_then_fault():
     fault = EventClass.SEVERE_SLUGGING
-    df = synthetic_instance(n_normal=100, n_transient=30, n_fault=70, fault=fault, seed=1)
+    df = synthetic_instance(
+        n_normal=100, n_transient=30, n_fault=70, fault=fault, seed=1
+    )
     labels = df[LABEL_COL].to_numpy()
     assert set(labels.tolist()) == {0, int(fault) + 100, int(fault)}
     assert (labels[:100] == 0).all()
@@ -42,8 +45,13 @@ def test_labels_walk_normal_then_transient_then_fault():
 
 
 def test_every_label_is_valid_3w_label():
-    df = synthetic_instance(n_normal=50, n_transient=20, n_fault=50,
-                            fault=EventClass.HYDRATE_PRODUCTION_LINE, seed=2)
+    df = synthetic_instance(
+        n_normal=50,
+        n_transient=20,
+        n_fault=50,
+        fault=EventClass.HYDRATE_PRODUCTION_LINE,
+        seed=2,
+    )
     assert all(is_valid_raw_label(v) for v in df[LABEL_COL].unique())
 
 
@@ -78,8 +86,13 @@ def test_different_seeds_differ():
 def test_fault_signal_shifts_distribution_from_normal():
     # The fault regime should be distributionally different from the normal regime
     # (otherwise drift/model would have nothing to learn).
-    df = synthetic_instance(n_normal=400, n_transient=80, n_fault=400,
-                            fault=EventClass.SEVERE_SLUGGING, seed=5)
+    df = synthetic_instance(
+        n_normal=400,
+        n_transient=80,
+        n_fault=400,
+        fault=EventClass.SEVERE_SLUGGING,
+        seed=5,
+    )
     normal = df.iloc[:400]
     fault = df.iloc[480:]
     # at least one sensor's mean moves by more than its normal-regime std

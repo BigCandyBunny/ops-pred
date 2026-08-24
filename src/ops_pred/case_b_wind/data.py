@@ -14,6 +14,7 @@ present under ``root`` (``scada*.parquet`` + ``logbook*.parquet``) and otherwise
 falls back to the synthetic farm. Real EDP CSVs should be converted to this
 canonical-column parquet form at ingestion (column aliasing is an integration step).
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -74,8 +75,12 @@ def filter_operational(scada, min_power=10.0):
 
 
 # ------------------------------------------------------------- horizon labelling
-def label_scada(scada, logbook, horizon_hours=DEFAULT_HORIZON_HOURS,
-                recovery_hours=DEFAULT_RECOVERY_HOURS):
+def label_scada(
+    scada,
+    logbook,
+    horizon_hours=DEFAULT_HORIZON_HOURS,
+    recovery_hours=DEFAULT_RECOVERY_HOURS,
+):
     """Attach health_state / fault_component / rul_hours columns via the logbook join."""
     scada = scada.sort_values([TURBINE_COL, TIMESTAMP]).reset_index(drop=True)
 
@@ -136,8 +141,11 @@ def load_real(root=DATA_ROOT_WIND):
         )
     scada = scada[list(REQUIRED_COLUMNS)]
     log_path = _find_logbook(root)
-    logbook = (pd.read_parquet(log_path) if log_path is not None
-               else pd.DataFrame(columns=["turbine_id", "component", TIMESTAMP]))
+    logbook = (
+        pd.read_parquet(log_path)
+        if log_path is not None
+        else pd.DataFrame(columns=["turbine_id", "component", TIMESTAMP])
+    )
     return scada, logbook
 
 
