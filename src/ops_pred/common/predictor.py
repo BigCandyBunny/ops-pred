@@ -17,6 +17,7 @@ returns dataclasses and arrays, no plotting and no case schema. Case A
 (``case_a_wells``) and Case B (``case_b_wind``) both build on it. Persists to the
 gitignored ``models/*.json`` path plus a small metadata sidecar.
 """
+
 import json
 from dataclasses import dataclass
 
@@ -33,9 +34,9 @@ from ..trust.uncertainty import TemperatureScaler, expected_calibration_error
 @dataclass(frozen=True)
 class Prediction:
     label: int
-    probability: float       # calibrated P(positive)
-    raw_probability: float   # uncalibrated P(positive)
-    margin: float            # raw model logit
+    probability: float  # calibrated P(positive)
+    raw_probability: float  # uncalibrated P(positive)
+    margin: float  # raw model logit
 
 
 @dataclass(frozen=True)
@@ -69,8 +70,14 @@ class _ShapAdapter:
 
 
 class FailurePredictor:
-    def __init__(self, threshold=0.5, calibrate=True, random_state=0,
-                 n_estimators=120, max_depth=4):
+    def __init__(
+        self,
+        threshold=0.5,
+        calibrate=True,
+        random_state=0,
+        n_estimators=120,
+        max_depth=4,
+    ):
         self.threshold = threshold
         self.calibrate = calibrate
         self.random_state = random_state
@@ -108,8 +115,11 @@ class FailurePredictor:
             )
 
         Xtr, Xval, ytr, yval = train_test_split(
-            self._frame(X), y, test_size=validation_fraction,
-            random_state=self.random_state, stratify=y,
+            self._frame(X),
+            y,
+            test_size=validation_fraction,
+            random_state=self.random_state,
+            stratify=y,
         )
         self._model = XGBClassifier(
             n_estimators=self.n_estimators,
@@ -146,7 +156,9 @@ class FailurePredictor:
         raw = _sigmoid(margins)
         labels = (proba >= self.threshold).astype(int)
         return [
-            Prediction(int(labels[i]), float(proba[i]), float(raw[i]), float(margins[i]))
+            Prediction(
+                int(labels[i]), float(proba[i]), float(raw[i]), float(margins[i])
+            )
             for i in range(len(proba))
         ]
 
@@ -183,8 +195,9 @@ class FailurePredictor:
         meta = {
             "threshold": self.threshold,
             "calibrate": self.calibrate,
-            "temperature": (self.calibrator.temperature
-                            if self.calibrator is not None else None),
+            "temperature": (
+                self.calibrator.temperature if self.calibrator is not None else None
+            ),
             "feature_names": self.feature_names_,
         }
         with open(path + ".meta.json", "w") as fh:

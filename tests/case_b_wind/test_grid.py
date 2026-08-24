@@ -7,6 +7,7 @@ converter term plus a resistive I²R term) mean less power arrives onshore than 
 exported. The invariant is ``delivered + loss == accepted``. Derived/synthetic, so it
 carries provenance "S".
 """
+
 import numpy as np
 import pytest
 
@@ -23,10 +24,16 @@ def grid():
 
 
 # --------------------------------------------------------------- guard rails
-@pytest.mark.parametrize("bad", [
-    dict(export_capacity_kw=0.0), dict(freq_zero_hz=0.0), dict(voltage_zero_pu=0.0),
-    dict(converter_loss_frac=1.0), dict(max_ramp_kw_per_step=-1.0),
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(export_capacity_kw=0.0),
+        dict(freq_zero_hz=0.0),
+        dict(voltage_zero_pu=0.0),
+        dict(converter_loss_frac=1.0),
+        dict(max_ramp_kw_per_step=-1.0),
+    ],
+)
 def test_grid_params_reject_degenerate_values(bad):
     with pytest.raises(ValueError):
         GridParams(**bad)
@@ -51,7 +58,7 @@ def test_negative_prev_export_does_not_produce_negative_export(grid):
 def test_delivered_plus_loss_equals_accepted(grid):
     step = grid.step(2000.0, dt_h=DT, conditions=NOMINAL, prev_export_kw=2000.0)
     assert step.delivered_kw + step.loss_kw == pytest.approx(step.accepted_kw, abs=1e-6)
-    assert step.delivered_kw < step.accepted_kw   # lossy link
+    assert step.delivered_kw < step.accepted_kw  # lossy link
     assert step.loss_kw > 0
 
 
@@ -78,8 +85,9 @@ def test_export_capped_at_capacity(grid):
 
 def test_ramp_rate_limits_step_change(grid):
     prev = 0.0
-    step = grid.step(grid.params.export_capacity_kw, dt_h=DT,
-                     conditions=NOMINAL, prev_export_kw=prev)
+    step = grid.step(
+        grid.params.export_capacity_kw, dt_h=DT, conditions=NOMINAL, prev_export_kw=prev
+    )
     assert step.accepted_kw - prev <= grid.params.max_ramp_kw_per_step + 1e-6
     assert step.binding_constraint == "ramp"
 
@@ -124,10 +132,16 @@ def test_conservation_and_bounds_over_random_conditions(grid):
             frequency_hz=float(rng.uniform(49.5, 50.7)),
             voltage_pu=float(rng.uniform(0.9, 1.15)),
         )
-        step = grid.step(float(rng.uniform(-500, cap * 1.5)), dt_h=DT,
-                         conditions=cond, prev_export_kw=prev)
+        step = grid.step(
+            float(rng.uniform(-500, cap * 1.5)),
+            dt_h=DT,
+            conditions=cond,
+            prev_export_kw=prev,
+        )
         assert 0.0 - 1e-6 <= step.accepted_kw <= cap + 1e-6
-        assert step.delivered_kw + step.loss_kw == pytest.approx(step.accepted_kw, abs=1e-6)
+        assert step.delivered_kw + step.loss_kw == pytest.approx(
+            step.accepted_kw, abs=1e-6
+        )
         assert step.delivered_kw >= -1e-9
         # up-ramp is always bounded; a protective freq/voltage curtailment may force
         # a faster *down*-ramp (safety overrides smoothness).

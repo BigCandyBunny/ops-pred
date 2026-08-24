@@ -6,6 +6,7 @@ current (live) one, feature by feature. Industry thresholds: <0.1 stable,
 model's predictions may no longer be trustworthy). This is the early-warning
 trip wire on the perception layer.
 """
+
 import math
 
 import numpy as np
@@ -105,8 +106,8 @@ def test_classify_psi_bands():
 
 
 def test_classify_psi_boundaries_inclusive_upward():
-    assert classify_psi(0.10) is DriftBand.MODERATE      # 0.1 -> moderate
-    assert classify_psi(0.25) is DriftBand.SIGNIFICANT   # 0.25 -> significant
+    assert classify_psi(0.10) is DriftBand.MODERATE  # 0.1 -> moderate
+    assert classify_psi(0.25) is DriftBand.SIGNIFICANT  # 0.25 -> significant
 
 
 # --------------------------------------------------------------- multi-feature monitor
@@ -117,8 +118,8 @@ def test_monitor_reports_each_feature_sorted_worst_first():
         "temperature": rng.normal(50, 5, size=4000),
     }
     current = {
-        "vibration": rng.normal(0, 1, size=4000),       # stable
-        "temperature": rng.normal(70, 5, size=4000),    # drifted
+        "vibration": rng.normal(0, 1, size=4000),  # stable
+        "temperature": rng.normal(70, 5, size=4000),  # drifted
     }
     reports = monitor(reference, current, n_bins=10)
     assert len(reports) == 2
@@ -138,4 +139,5 @@ def test_monitor_rejects_missing_feature_in_current():
 # small helper kept local so the test reads declaratively
 def PSI_threshold_significant():
     from ops_pred.trust.drift import PSI_SIGNIFICANT
+
     return PSI_SIGNIFICANT

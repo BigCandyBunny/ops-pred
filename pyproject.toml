@@ -17,7 +17,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pyright==1.1.*",
     "pytest>=8.3",
+    "ruff==0.16.*",
 ]
 
 [build-system]

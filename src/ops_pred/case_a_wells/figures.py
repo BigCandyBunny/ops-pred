@@ -11,6 +11,7 @@ Grouped by audience:
 Two pure helpers (:func:`fault_regions`, :func:`roi_summary`) carry the logic and
 are unit-tested directly.
 """
+
 import numpy as np
 import plotly.graph_objects as go
 
@@ -25,8 +26,8 @@ _BAND_COLOR = {
     DriftBand.MODERATE: "#ff7f0e",
     DriftBand.SIGNIFICANT: "#d62728",
 }
-_TRANSIENT_FILL = "rgba(255,127,14,0.15)"   # transient regions (class+100)
-_FAULT_FILL = "rgba(214,39,40,0.15)"        # steady-fault regions
+_TRANSIENT_FILL = "rgba(255,127,14,0.15)"  # transient regions (class+100)
+_FAULT_FILL = "rgba(214,39,40,0.15)"  # steady-fault regions
 
 
 # --------------------------------------------------------------- pure helpers
@@ -51,9 +52,11 @@ def fault_regions(labels):
 def _add_fault_shading(fig, timestamps, labels):
     for start, end, raw in fault_regions(labels):
         fig.add_vrect(
-            x0=timestamps[start], x1=timestamps[end],
+            x0=timestamps[start],
+            x1=timestamps[end],
             fillcolor=_TRANSIENT_FILL if raw >= 100 else _FAULT_FILL,
-            line_width=0, layer="below",
+            line_width=0,
+            layer="below",
         )
 
 
@@ -81,11 +84,15 @@ def feature_trend(features, feature_name):
     """A single engineered feature over time, with fault regions shaded."""
     ts = features[TIMESTAMP]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=ts, y=features[feature_name], mode="lines",
-                             name=feature_name))
+    fig.add_trace(
+        go.Scatter(x=ts, y=features[feature_name], mode="lines", name=feature_name)
+    )
     _add_fault_shading(fig, ts.tolist(), features[LABEL_COL].tolist())
-    fig.update_layout(title=f"Feature trend: {feature_name}",
-                      xaxis_title="time", yaxis_title=feature_name)
+    fig.update_layout(
+        title=f"Feature trend: {feature_name}",
+        xaxis_title="time",
+        yaxis_title=feature_name,
+    )
     return fig
 
 
@@ -97,11 +104,11 @@ def shap_drivers(explanation, top_n=8):
     names = [c.feature for c in top]
     values = [c.shap_value for c in top]
     colors = ["#d62728" if v > 0 else "#1f77b4" for v in values]
-    fig = go.Figure(go.Bar(x=values, y=names, orientation="h",
-                           marker_color=colors))
+    fig = go.Figure(go.Bar(x=values, y=names, orientation="h", marker_color=colors))
     fig.update_layout(
         title="Top fault drivers (SHAP)",
-        xaxis_title="contribution to fault margin", yaxis_title="feature",
+        xaxis_title="contribution to fault margin",
+        yaxis_title="feature",
     )
     return fig
 
@@ -112,13 +119,21 @@ def reliability_curve(confidences, outcomes, n_bins=10):
     x = [b.mean_confidence for b in bins]
     y = [b.accuracy for b in bins]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines",
-                             line=dict(dash="dash", color="gray"),
-                             name="perfect calibration"))
+    fig.add_trace(
+        go.Scatter(
+            x=[0, 1],
+            y=[0, 1],
+            mode="lines",
+            line=dict(dash="dash", color="gray"),
+            name="perfect calibration",
+        )
+    )
     fig.add_trace(go.Scatter(x=x, y=y, mode="lines+markers", name="model"))
-    fig.update_layout(title="Reliability (calibration) curve",
-                      xaxis_title="mean predicted confidence",
-                      yaxis_title="empirical accuracy")
+    fig.update_layout(
+        title="Reliability (calibration) curve",
+        xaxis_title="mean predicted confidence",
+        yaxis_title="empirical accuracy",
+    )
     return fig
 
 
@@ -128,12 +143,15 @@ def drift_bars(reports):
     psis = [r.psi for r in reports]
     colors = [_BAND_COLOR[r.band] for r in reports]
     fig = go.Figure(go.Bar(x=names, y=psis, marker_color=colors))
-    fig.add_hline(y=0.10, line_dash="dash", line_color="#ff7f0e",
-                  annotation_text="moderate")
-    fig.add_hline(y=0.25, line_dash="dash", line_color="#d62728",
-                  annotation_text="significant")
-    fig.update_layout(title="Input drift (PSI) by feature",
-                      xaxis_title="feature", yaxis_title="PSI")
+    fig.add_hline(
+        y=0.10, line_dash="dash", line_color="#ff7f0e", annotation_text="moderate"
+    )
+    fig.add_hline(
+        y=0.25, line_dash="dash", line_color="#d62728", annotation_text="significant"
+    )
+    fig.update_layout(
+        title="Input drift (PSI) by feature", xaxis_title="feature", yaxis_title="PSI"
+    )
     return fig
 
 
@@ -145,41 +163,53 @@ def gate_timeline(decisions):
 
     def color(d):
         if d.executed:
-            return "#2ca02c"           # auto-executed
+            return "#2ca02c"  # auto-executed
         if d.requires_human:
-            return "#ff7f0e"           # escalated to human
-        return "#7f7f7f"               # observed only
+            return "#ff7f0e"  # escalated to human
+        return "#7f7f7f"  # observed only
 
     colors = [color(d) for d in decisions]
-    texts = [
-        (d.gate.decision.value if d.gate else "observe_only")
-        for d in decisions
-    ]
-    fig = go.Figure(go.Scatter(
-        x=xs, y=ys, mode="markers",
-        marker=dict(size=12, color=colors),
-        text=texts, name="decisions",
-    ))
-    fig.update_layout(title="Autonomy gate timeline",
-                      xaxis_title="decision #", yaxis_title="P(fault)")
+    texts = [(d.gate.decision.value if d.gate else "observe_only") for d in decisions]
+    fig = go.Figure(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            mode="markers",
+            marker=dict(size=12, color=colors),
+            text=texts,
+            name="decisions",
+        )
+    )
+    fig.update_layout(
+        title="Autonomy gate timeline", xaxis_title="decision #", yaxis_title="P(fault)"
+    )
     return fig
 
 
 def roi_panel(baseline, predictive):
     """Reactive baseline vs predictive across metrics, normalised to baseline = 100%."""
     cats = ["Unplanned downtime", "False-alarm rate", "Annual cost"]
-    base_vals = [baseline.downtime_hours, baseline.false_alarm_rate,
-                 baseline.annual_cost_eur]
-    pred_vals = [predictive.downtime_hours, predictive.false_alarm_rate,
-                 predictive.annual_cost_eur]
+    base_vals = [
+        baseline.downtime_hours,
+        baseline.false_alarm_rate,
+        baseline.annual_cost_eur,
+    ]
+    pred_vals = [
+        predictive.downtime_hours,
+        predictive.false_alarm_rate,
+        predictive.annual_cost_eur,
+    ]
     base_pct = [100.0 if b else 0.0 for b in base_vals]
     pred_pct = [(p / b * 100.0) if b else 0.0 for p, b in zip(pred_vals, base_vals)]
 
     fig = go.Figure()
-    fig.add_trace(go.Bar(x=cats, y=base_pct, name="Reactive baseline",
-                         marker_color="#7f7f7f"))
-    fig.add_trace(go.Bar(x=cats, y=pred_pct, name="Predictive",
-                         marker_color="#2ca02c"))
-    fig.update_layout(barmode="group", title="Before / after: reactive vs predictive",
-                      yaxis_title="% of baseline")
+    fig.add_trace(
+        go.Bar(x=cats, y=base_pct, name="Reactive baseline", marker_color="#7f7f7f")
+    )
+    fig.add_trace(go.Bar(x=cats, y=pred_pct, name="Predictive", marker_color="#2ca02c"))
+    fig.update_layout(
+        barmode="group",
+        title="Before / after: reactive vs predictive",
+        yaxis_title="% of baseline",
+    )
     return fig

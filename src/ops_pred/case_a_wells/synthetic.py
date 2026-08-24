@@ -10,6 +10,7 @@ input drift). Deterministic per ``seed``.
 This is a development/demo fixture, NOT the real Petrobras data; the real loader
 (data.py) is a drop-in swap that yields the same schema.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -42,7 +43,9 @@ _FAULT_DRIFT = {
 }
 
 
-def _sensor_series(rng, n, fault_mask, operating, step_sd, noise_sd, drift_frac, osc_frac):
+def _sensor_series(
+    rng, n, fault_mask, operating, step_sd, noise_sd, drift_frac, osc_frac
+):
     """One sensor: random walk + noise, with drift + oscillation over the fault mask."""
     walk = np.cumsum(rng.normal(0.0, step_sd, size=n))
     noise = rng.normal(0.0, noise_sd, size=n)
@@ -77,8 +80,11 @@ def synthetic_instance(
     fault = EventClass(int(fault))
     if not fault.is_faulty:
         raise ValueError("fault must be a faulty EventClass, not NORMAL")
-    for name, value in (("n_normal", n_normal), ("n_transient", n_transient),
-                        ("n_fault", n_fault)):
+    for name, value in (
+        ("n_normal", n_normal),
+        ("n_transient", n_transient),
+        ("n_fault", n_fault),
+    ):
         if value < 0:
             raise ValueError(f"{name} must be >= 0, got {value}")
 
@@ -97,11 +103,7 @@ def synthetic_instance(
             rng, n, fault_mask, operating, step_sd, noise_sd, drift_frac, osc_frac
         ).astype(float)
 
-    labels = (
-        [0] * n_normal
-        + [int(fault) + 100] * n_transient
-        + [int(fault)] * n_fault
-    )
+    labels = [0] * n_normal + [int(fault) + 100] * n_transient + [int(fault)] * n_fault
     data[LABEL_COL] = labels
 
     return pd.DataFrame(data)[list(REQUIRED_COLUMNS)]

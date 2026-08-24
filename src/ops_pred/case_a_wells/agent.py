@@ -15,6 +15,7 @@ auditable, human-gated decision:
 
 Pure orchestration: returns :class:`AgentDecision` dataclasses, no UI.
 """
+
 from dataclasses import dataclass
 
 from ..trust.autonomy import (
@@ -58,10 +59,20 @@ class AgentDecision:
 
 
 class PredictiveMaintenanceAgent:
-    def __init__(self, model, *, autonomy_level=AutonomyLevel.AUTO_BOUNDED,
-                 guardrails=None, audit=None, well_id="A-12",
-                 fault_threshold=0.5, work_order_cost_eur=2500.0,
-                 drift_reference=None, actor="pdm-agent", n_drivers=5):
+    def __init__(
+        self,
+        model,
+        *,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=None,
+        audit=None,
+        well_id="A-12",
+        fault_threshold=0.5,
+        work_order_cost_eur=2500.0,
+        drift_reference=None,
+        actor="pdm-agent",
+        n_drivers=5,
+    ):
         self.model = model
         self.autonomy_level = autonomy_level
         self.guardrails = guardrails or Guardrails()
@@ -121,8 +132,10 @@ class PredictiveMaintenanceAgent:
             requires_human=False,
             executed=False,
             audit_seq=None,
-            summary=(f"No fault on well {self.well_id} "
-                     f"(P(fault)={prediction.probability:.2f}); monitoring."),
+            summary=(
+                f"No fault on well {self.well_id} "
+                f"(P(fault)={prediction.probability:.2f}); monitoring."
+            ),
         )
 
     def _fault_decision(self, prediction, top, drift_band):
@@ -149,9 +162,11 @@ class PredictiveMaintenanceAgent:
             requires_human=gate.requires_human,
             executed=executed,
             audit_seq=None,
-            summary=(f"Fault predicted on well {self.well_id} "
-                     f"(P={prediction.probability:.2f}, sev {severity}); "
-                     f"gate={gate.decision.value}."),
+            summary=(
+                f"Fault predicted on well {self.well_id} "
+                f"(P={prediction.probability:.2f}, sev {severity}); "
+                f"gate={gate.decision.value}."
+            ),
         )
 
     def _apply_drift_escalation(self, gate, drift_band):
@@ -160,8 +175,9 @@ class PredictiveMaintenanceAgent:
             reasons = gate.reasons + (
                 "input drift significant — model may be operating out of distribution",
             )
-            return GateResult(Decision.REQUIRE_APPROVAL, gate.level, reasons,
-                              requires_human=True)
+            return GateResult(
+                Decision.REQUIRE_APPROVAL, gate.level, reasons, requires_human=True
+            )
         return gate
 
     # -- record ---------------------------------------------------------------
@@ -180,7 +196,9 @@ class PredictiveMaintenanceAgent:
                 "gate": decision.gate.decision.value if decision.gate else None,
                 "requires_human": decision.requires_human,
                 "executed": decision.executed,
-                "top_driver": decision.top_drivers[0][0] if decision.top_drivers else None,
+                "top_driver": decision.top_drivers[0][0]
+                if decision.top_drivers
+                else None,
             },
         )
         # audit_seq is the only field set post-hoc; rebuild the frozen decision

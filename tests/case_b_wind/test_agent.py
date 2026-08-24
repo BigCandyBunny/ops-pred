@@ -14,6 +14,7 @@ A protective stop's high production cost naturally trips the auto-cost guardrail
 the most disruptive action requires a human — an emergent trust property. The tests
 assert the *trust behaviours*, not model accuracy.
 """
+
 import numpy as np
 import pytest
 
@@ -37,8 +38,12 @@ from ops_pred.trust.autonomy import AutonomyLevel, Decision, Guardrails
 from ops_pred.trust.drift import DriftBand
 from ops_pred.trust.uncertainty import Interval
 
-PERMISSIVE = Guardrails(min_confidence=0.4, max_auto_severity=5,
-                        max_auto_cost_eur=1e12, allow_irreversible_auto=True)
+PERMISSIVE = Guardrails(
+    min_confidence=0.4,
+    max_auto_severity=5,
+    max_auto_cost_eur=1e12,
+    allow_irreversible_auto=True,
+)
 
 
 def _farm_features(seed=1):
@@ -48,8 +53,9 @@ def _farm_features(seed=1):
         ("T03", Component.GEARBOX, 14),
         ("T04", Component.GENERATOR_BEARING, 14),
     ]
-    scada, log = synthetic_farm(turbines=("T01", "T02", "T03", "T04"),
-                                days=20, seed=seed, failures=failures)
+    scada, log = synthetic_farm(
+        turbines=("T01", "T02", "T03", "T04"), days=20, seed=seed, failures=failures
+    )
     scada = filter_operational(scada)
     labelled = label_scada(scada, log, horizon_hours=48.0)
     return make_features(labelled, window=18, step=6)
@@ -100,7 +106,9 @@ def test_recommend_action_escalates_by_rul_lower_bound(setup):
 
 def test_recommend_action_names_component_and_turbine(setup):
     agent = _agent(setup)
-    a = agent._recommend_action(0.9, Component.GENERATOR_BEARING, 30.0, Interval(20.0, 40.0))
+    a = agent._recommend_action(
+        0.9, Component.GENERATOR_BEARING, 30.0, Interval(20.0, 40.0)
+    )
     assert "T07" in a.summary
     assert "GENERATOR_BEARING" in a.summary
 
@@ -122,8 +130,12 @@ def test_low_risk_window_proposes_no_action_but_is_audited(setup):
 def test_fault_auto_executes_within_guardrails(setup):
     _, _, _, fault_row, _ = setup
     audit = AuditTrail()
-    agent = _agent(setup, autonomy_level=AutonomyLevel.AUTO_BOUNDED,
-                   guardrails=PERMISSIVE, audit=audit)
+    agent = _agent(
+        setup,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=PERMISSIVE,
+        audit=audit,
+    )
     d = agent.step(fault_row)
     assert d.fault_predicted is True
     assert d.action is not None
@@ -144,8 +156,9 @@ def test_fault_at_recommend_level_defers_to_human(setup):
 def test_costly_protective_stop_needs_human_under_default_guardrails(setup):
     # A curtailment's production cost exceeds the auto-cost ceiling, so even a
     # confident, low-severity-looking action must clear a human.
-    agent = _agent(setup, autonomy_level=AutonomyLevel.AUTO_BOUNDED,
-                   guardrails=Guardrails())  # default max_auto_cost_eur = 5000
+    agent = _agent(
+        setup, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=Guardrails()
+    )  # default max_auto_cost_eur = 5000
     action = agent._recommend_action(0.9, Component.GEARBOX, 6.0, Interval(1.0, 11.0))
     gate = agent._gate(action, DriftBand.STABLE)
     assert action.kind == "curtail_turbine"
@@ -157,7 +170,9 @@ def test_costly_protective_stop_needs_human_under_default_guardrails(setup):
 # ------------------------------------------------------------- drift escalation
 def test_significant_drift_blocks_autonomous_execution(setup):
     _, _, _, fault_row, _ = setup
-    agent = _agent(setup, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=PERMISSIVE)
+    agent = _agent(
+        setup, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=PERMISSIVE
+    )
     assert agent.step(fault_row, drift_band=DriftBand.STABLE).executed is True
     d = agent.step(fault_row, drift_band=DriftBand.SIGNIFICANT)
     assert d.executed is False

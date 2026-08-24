@@ -8,6 +8,7 @@ build every figure -> map governance -> compute ROI — and returns a
 Per-well/timeline figures are built from a single representative instance (so the
 time axis is coherent), while the model and calibration curve use all loaded data.
 """
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -44,14 +45,24 @@ class CaseAResult:
     audit: object = None
     feature_names: list = field(default_factory=list)
     top_feature: str = ""
-    n_decisions: int = 0          # decisions actually evaluated/shown
-    n_windows_total: int = 0      # total feature windows on the instance
+    n_decisions: int = 0  # decisions actually evaluated/shown
+    n_windows_total: int = 0  # total feature windows on the instance
 
 
-def build_case_a(root=DATA_ROOT, *, window=30, step=10,
-                 autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=None,
-                 assumptions=None, well_id="A-12", fault_threshold=0.5,
-                 n_drivers=8, seed=0, max_decisions=120):
+def build_case_a(
+    root=DATA_ROOT,
+    *,
+    window=30,
+    step=10,
+    autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+    guardrails=None,
+    assumptions=None,
+    well_id="A-12",
+    fault_threshold=0.5,
+    n_drivers=8,
+    seed=0,
+    max_decisions=120,
+):
     guardrails = guardrails or Guardrails()
     assumptions = assumptions or RoiAssumptions()
 
@@ -65,7 +76,9 @@ def build_case_a(root=DATA_ROOT, *, window=30, step=10,
     feats_all = make_features(all_df, window=window, step=step)
     X_all, y_all = split_xy(feats_all)
     yb_all = binary_target(y_all)
-    model = FailurePredictor(random_state=seed, threshold=fault_threshold).fit(X_all, yb_all)
+    model = FailurePredictor(random_state=seed, threshold=fault_threshold).fit(
+        X_all, yb_all
+    )
     metrics = model.evaluate(X_all, yb_all)
     proba_all = np.asarray(model.predict_proba(X_all))
     importance = model.feature_importance(X_all)
@@ -83,9 +96,14 @@ def build_case_a(root=DATA_ROOT, *, window=30, step=10,
 
     audit = AuditTrail()
     agent = PredictiveMaintenanceAgent(
-        model, autonomy_level=autonomy_level, guardrails=guardrails, audit=audit,
-        well_id=well_id, fault_threshold=fault_threshold,
-        drift_reference=reference, n_drivers=n_drivers,
+        model,
+        autonomy_level=autonomy_level,
+        guardrails=guardrails,
+        audit=audit,
+        well_id=well_id,
+        fault_threshold=fault_threshold,
+        drift_reference=reference,
+        n_drivers=n_drivers,
     )
     drift_reports, worst_band = agent.assess_drift(current)
 

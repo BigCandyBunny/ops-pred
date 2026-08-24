@@ -5,6 +5,7 @@ prediction + SHAP drivers (reason) become a guard-railed, human-gated CMMS work
 order (act), with input-drift escalation and a hash-chained audit entry for every
 decision. The tests assert the *trust behaviours*, not model accuracy.
 """
+
 import numpy as np
 import pytest
 
@@ -21,8 +22,12 @@ from ops_pred.trust.audit import AuditTrail
 from ops_pred.trust.autonomy import AutonomyLevel, Decision, Guardrails
 from ops_pred.trust.drift import DriftBand
 
-PERMISSIVE = Guardrails(min_confidence=0.5, max_auto_severity=5,
-                        max_auto_cost_eur=1e12, allow_irreversible_auto=True)
+PERMISSIVE = Guardrails(
+    min_confidence=0.5,
+    max_auto_severity=5,
+    max_auto_cost_eur=1e12,
+    allow_irreversible_auto=True,
+)
 
 
 def _ds(seed):
@@ -69,8 +74,11 @@ def test_fault_auto_executes_within_guardrails(setup):
     model, _, fault_row, _ = setup
     audit = AuditTrail()
     agent = PredictiveMaintenanceAgent(
-        model, autonomy_level=AutonomyLevel.AUTO_BOUNDED,
-        guardrails=PERMISSIVE, audit=audit, well_id="A-12",
+        model,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=PERMISSIVE,
+        audit=audit,
+        well_id="A-12",
     )
     d = agent.step(fault_row)
     assert d.fault_predicted is True
@@ -83,7 +91,9 @@ def test_fault_auto_executes_within_guardrails(setup):
 def test_fault_at_recommend_level_defers_to_human(setup):
     model, _, fault_row, _ = setup
     agent = PredictiveMaintenanceAgent(
-        model, autonomy_level=AutonomyLevel.RECOMMEND, guardrails=PERMISSIVE,
+        model,
+        autonomy_level=AutonomyLevel.RECOMMEND,
+        guardrails=PERMISSIVE,
     )
     d = agent.step(fault_row)
     assert d.gate.decision is Decision.RECOMMEND
@@ -93,10 +103,16 @@ def test_fault_at_recommend_level_defers_to_human(setup):
 def test_guardrail_breach_escalates_to_approval(setup):
     # A high-severity fault must clear a human when it exceeds the auto ceiling.
     model, _, fault_row, _ = setup
-    strict = Guardrails(min_confidence=0.5, max_auto_severity=1,
-                        max_auto_cost_eur=1e12, allow_irreversible_auto=True)
+    strict = Guardrails(
+        min_confidence=0.5,
+        max_auto_severity=1,
+        max_auto_cost_eur=1e12,
+        allow_irreversible_auto=True,
+    )
     agent = PredictiveMaintenanceAgent(
-        model, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=strict,
+        model,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=strict,
     )
     d = agent.step(fault_row)
     assert d.action.severity > strict.max_auto_severity  # the agent fed severity in
@@ -109,7 +125,9 @@ def test_guardrail_breach_escalates_to_approval(setup):
 def test_significant_drift_blocks_autonomous_execution(setup):
     model, _, fault_row, _ = setup
     agent = PredictiveMaintenanceAgent(
-        model, autonomy_level=AutonomyLevel.AUTO_BOUNDED, guardrails=PERMISSIVE,
+        model,
+        autonomy_level=AutonomyLevel.AUTO_BOUNDED,
+        guardrails=PERMISSIVE,
     )
     # would EXECUTE under STABLE drift...
     assert agent.step(fault_row, drift_band=DriftBand.STABLE).executed is True
@@ -123,13 +141,23 @@ def test_significant_drift_blocks_autonomous_execution(setup):
 
 def test_assess_drift_flags_distribution_shift(setup):
     model, _, _, _ = setup
-    ref_df = synthetic_instance(n_normal=800, n_transient=0, n_fault=0,
-                                fault=EventClass.SEVERE_SLUGGING, seed=20)
+    ref_df = synthetic_instance(
+        n_normal=800,
+        n_transient=0,
+        n_fault=0,
+        fault=EventClass.SEVERE_SLUGGING,
+        seed=20,
+    )
     # n_fault=0 still requires a faulty class arg; build a normal-only reference
     reference = {s: ref_df[s].to_numpy() for s in SENSORS}
     agent = PredictiveMaintenanceAgent(model, drift_reference=reference)
-    fault_df = synthetic_instance(n_normal=0, n_transient=0, n_fault=800,
-                                  fault=EventClass.SEVERE_SLUGGING, seed=21)
+    fault_df = synthetic_instance(
+        n_normal=0,
+        n_transient=0,
+        n_fault=800,
+        fault=EventClass.SEVERE_SLUGGING,
+        seed=21,
+    )
     reports, worst = agent.assess_drift(fault_df)
     assert len(reports) == len(SENSORS)
     assert worst >= DriftBand.MODERATE

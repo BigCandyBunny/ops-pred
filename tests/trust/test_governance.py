@@ -6,6 +6,7 @@ clauses it helps satisfy. `assess` takes the set of mechanisms actually wired
 into an app and reports covered vs. uncovered requirements — the workshop's
 governance panel and a gap check in one.
 """
+
 import pytest
 
 from ops_pred.trust.governance import (
@@ -122,21 +123,26 @@ def test_wind_and_grid_frameworks_are_in_the_registry():
 
 def test_prognostics_maps_to_wind_condition_monitoring():
     ids = {r.id for r in requirements_for("prognostics")}
-    assert "IEC_61400.CMS" in ids        # condition monitoring
-    assert "IEC_61400.PROTECT" in ids    # protective lead time
+    assert "IEC_61400.CMS" in ids  # condition monitoring
+    assert "IEC_61400.PROTECT" in ids  # protective lead time
 
 
 def test_ems_maps_to_grid_code_export_limits():
     ids = {r.id for r in requirements_for("ems")}
-    assert {"GRID_CODE.LFSM_O", "GRID_CODE.RAMP", "GRID_CODE.VOLTAGE",
-            "GRID_CODE.AVAILABILITY"}.issubset(ids)
+    assert {
+        "GRID_CODE.LFSM_O",
+        "GRID_CODE.RAMP",
+        "GRID_CODE.VOLTAGE",
+        "GRID_CODE.AVAILABILITY",
+    }.issubset(ids)
 
 
 def test_frameworks_scope_excludes_out_of_scope_regimes():
     # An app scoped to AI/security regimes ignores the wind/grid clauses entirely.
     ai_security = (Framework.EU_AI_ACT, Framework.NIS2, Framework.IEC_62443)
-    scoped = assess(["autonomy", "audit", "uncertainty", "drift", "explain"],
-                    frameworks=ai_security)
+    scoped = assess(
+        ["autonomy", "audit", "uncertainty", "drift", "explain"], frameworks=ai_security
+    )
     assert scoped.coverage_ratio == pytest.approx(1.0)
     assert all(r.framework in ai_security for r in scoped.covered)
     assert set(scoped.by_framework) == set(ai_security)

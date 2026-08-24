@@ -6,6 +6,7 @@ SHAP explanation (additive back to the model margin), and evaluate() reports AUC
 accuracy / calibration error. Tested end-to-end on the synthetic fixture, whose
 injected fault fingerprint makes the classes genuinely separable.
 """
+
 import numpy as np
 import pytest
 
@@ -17,8 +18,9 @@ from ops_pred.trust.explain import Explanation
 
 
 def _dataset(seed, fault=EventClass.SEVERE_SLUGGING):
-    df = synthetic_instance(n_normal=400, n_transient=80, n_fault=400,
-                            fault=fault, seed=seed)
+    df = synthetic_instance(
+        n_normal=400, n_transient=80, n_fault=400, fault=fault, seed=seed
+    )
     X, y = split_xy(make_features(df, window=30, step=5))
     return X, binary_target(y)
 
@@ -38,6 +40,7 @@ def test_predict_before_fit_raises():
 
 def test_fit_rejects_single_class_data():
     import pandas as pd
+
     X, _ = _dataset(seed=1)
     with pytest.raises(ValueError, match="(?i)single class|both classes|one class"):
         FailurePredictor().fit(X, pd.Series([0] * len(X)))
@@ -61,7 +64,7 @@ def test_separates_classes_on_heldout_data(trained):
     model, (Xte, yte) = trained
     metrics = model.evaluate(Xte, yte)
     assert isinstance(metrics, Metrics)
-    assert metrics.auc > 0.9          # strong, separable fault signal
+    assert metrics.auc > 0.9  # strong, separable fault signal
     assert metrics.n == len(Xte)
 
 
@@ -137,5 +140,6 @@ def test_save_load_round_trips_predictions(trained, tmp_path):
     np.testing.assert_allclose(
         np.asarray(reloaded.predict_proba(Xte)),
         np.asarray(model.predict_proba(Xte)),
-        rtol=1e-6, atol=1e-6,
+        rtol=1e-6,
+        atol=1e-6,
     )

@@ -12,6 +12,7 @@ Grouped by audience:
 Two pure helpers (:func:`prefailure_regions`, :func:`energy_totals`) carry the logic
 and are unit-tested directly.
 """
+
 import numpy as np
 import plotly.graph_objects as go
 
@@ -73,8 +74,13 @@ def energy_totals(steps, dt_h):
 
 def _shade_prefailure(fig, timestamps, states):
     for start, end in prefailure_regions(states):
-        fig.add_vrect(x0=timestamps[start], x1=timestamps[end],
-                      fillcolor=_PREFAIL_FILL, line_width=0, layer="below")
+        fig.add_vrect(
+            x0=timestamps[start],
+            x1=timestamps[end],
+            fillcolor=_PREFAIL_FILL,
+            line_width=0,
+            layer="below",
+        )
 
 
 # --------------------------------------------------------------- engineer views
@@ -86,16 +92,39 @@ def power_curve(scada):
     if HEALTH_STATE_COL in scada.columns:
         states = scada[HEALTH_STATE_COL].to_numpy()
         pre = states == HealthState.PRE_FAILURE.value
-        fig.add_trace(go.Scatter(x=wind[~pre], y=power[~pre], mode="markers",
-                                 name="healthy", marker=dict(color=_HEALTHY, size=4,
-                                                             opacity=0.5)))
-        fig.add_trace(go.Scatter(x=wind[pre], y=power[pre], mode="markers",
-                                 name="pre-failure", marker=dict(color=_PREFAIL, size=5)))
+        fig.add_trace(
+            go.Scatter(
+                x=wind[~pre],
+                y=power[~pre],
+                mode="markers",
+                name="healthy",
+                marker=dict(color=_HEALTHY, size=4, opacity=0.5),
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=wind[pre],
+                y=power[pre],
+                mode="markers",
+                name="pre-failure",
+                marker=dict(color=_PREFAIL, size=5),
+            )
+        )
     else:
-        fig.add_trace(go.Scatter(x=wind, y=power, mode="markers",
-                                 name="power", marker=dict(color=_HEALTHY, size=4)))
-    fig.update_layout(title="Power curve (pre-failure underperformance)",
-                      xaxis_title="wind speed (m/s)", yaxis_title="active power (kW)")
+        fig.add_trace(
+            go.Scatter(
+                x=wind,
+                y=power,
+                mode="markers",
+                name="power",
+                marker=dict(color=_HEALTHY, size=4),
+            )
+        )
+    fig.update_layout(
+        title="Power curve (pre-failure underperformance)",
+        xaxis_title="wind speed (m/s)",
+        yaxis_title="active power (kW)",
+    )
     return fig
 
 
@@ -103,12 +132,16 @@ def degradation_trend(features, feature_name):
     """A single engineered feature over time, pre-failure windows shaded."""
     ts = features[TIMESTAMP]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=ts, y=features[feature_name], mode="lines",
-                             name=feature_name))
+    fig.add_trace(
+        go.Scatter(x=ts, y=features[feature_name], mode="lines", name=feature_name)
+    )
     if HEALTH_STATE_COL in features.columns:
         _shade_prefailure(fig, ts.tolist(), features[HEALTH_STATE_COL].tolist())
-    fig.update_layout(title=f"Degradation trend: {feature_name}",
-                      xaxis_title="time", yaxis_title=feature_name)
+    fig.update_layout(
+        title=f"Degradation trend: {feature_name}",
+        xaxis_title="time",
+        yaxis_title=feature_name,
+    )
     return fig
 
 
@@ -120,8 +153,11 @@ def shap_drivers(explanation, top_n=8):
     values = [c.shap_value for c in top]
     colors = [_PREFAIL if v > 0 else _HEALTHY for v in values]
     fig = go.Figure(go.Bar(x=values, y=names, orientation="h", marker_color=colors))
-    fig.update_layout(title="Top failure drivers (SHAP)",
-                      xaxis_title="contribution to fault margin", yaxis_title="feature")
+    fig.update_layout(
+        title="Top failure drivers (SHAP)",
+        xaxis_title="contribution to fault margin",
+        yaxis_title="feature",
+    )
     return fig
 
 
@@ -130,19 +166,51 @@ def rul_band(index, points, lows, highs, truth=None):
     index = list(index)
     fig = go.Figure()
     # band as an upper trace filled down to the lower trace
-    fig.add_trace(go.Scatter(x=index, y=list(highs), mode="lines",
-                             line=dict(width=0), name="band upper", showlegend=False))
-    fig.add_trace(go.Scatter(x=index, y=list(lows), mode="lines", line=dict(width=0),
-                             fill="tonexty", fillcolor=_BAND_FILL,
-                             name="conformal band"))
-    fig.add_trace(go.Scatter(x=index, y=list(points), mode="lines+markers",
-                             line=dict(color=_HEALTHY), name="RUL estimate"))
+    fig.add_trace(
+        go.Scatter(
+            x=index,
+            y=list(highs),
+            mode="lines",
+            line=dict(width=0),
+            name="band upper",
+            showlegend=False,
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=index,
+            y=list(lows),
+            mode="lines",
+            line=dict(width=0),
+            fill="tonexty",
+            fillcolor=_BAND_FILL,
+            name="conformal band",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=index,
+            y=list(points),
+            mode="lines+markers",
+            line=dict(color=_HEALTHY),
+            name="RUL estimate",
+        )
+    )
     if truth is not None:
-        fig.add_trace(go.Scatter(x=index, y=list(truth), mode="lines",
-                                 line=dict(color="#2ca02c", dash="dash"),
-                                 name="actual RUL"))
-    fig.update_layout(title="Remaining useful life (point + conformal band)",
-                      xaxis_title="decision #", yaxis_title="RUL (hours)")
+        fig.add_trace(
+            go.Scatter(
+                x=index,
+                y=list(truth),
+                mode="lines",
+                line=dict(color="#2ca02c", dash="dash"),
+                name="actual RUL",
+            )
+        )
+    fig.update_layout(
+        title="Remaining useful life (point + conformal band)",
+        xaxis_title="decision #",
+        yaxis_title="RUL (hours)",
+    )
     return fig
 
 
@@ -159,13 +227,23 @@ def gate_timeline(decisions, y_values, y_title="risk"):
         return "#7f7f7f"
 
     colors = [color(d) for d in decisions]
-    texts = [(d.gate.decision.value if getattr(d, "gate", None) else "observe")
-             for d in decisions]
-    fig = go.Figure(go.Scatter(x=xs, y=list(y_values), mode="markers",
-                               marker=dict(size=11, color=colors), text=texts,
-                               name="decisions"))
-    fig.update_layout(title="Autonomy gate timeline",
-                      xaxis_title="decision #", yaxis_title=y_title)
+    texts = [
+        (d.gate.decision.value if getattr(d, "gate", None) else "observe")
+        for d in decisions
+    ]
+    fig = go.Figure(
+        go.Scatter(
+            x=xs,
+            y=list(y_values),
+            mode="markers",
+            marker=dict(size=11, color=colors),
+            text=texts,
+            name="decisions",
+        )
+    )
+    fig.update_layout(
+        title="Autonomy gate timeline", xaxis_title="decision #", yaxis_title=y_title
+    )
     return fig
 
 
@@ -173,13 +251,24 @@ def soc_trajectory(socs, reserve=None):
     """Battery state of charge over the dispatch run."""
     xs = list(range(len(socs)))
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=xs, y=list(socs), mode="lines", name="SoC",
-                             line=dict(color=_HEALTHY)))
+    fig.add_trace(
+        go.Scatter(
+            x=xs, y=list(socs), mode="lines", name="SoC", line=dict(color=_HEALTHY)
+        )
+    )
     if reserve is not None:
-        fig.add_hline(y=reserve, line_dash="dash", line_color="#ff7f0e",
-                      annotation_text="risk reserve floor")
-    fig.update_layout(title="Battery state of charge", xaxis_title="step",
-                      yaxis_title="SoC (fraction)", yaxis_range=[0, 1])
+        fig.add_hline(
+            y=reserve,
+            line_dash="dash",
+            line_color="#ff7f0e",
+            annotation_text="risk reserve floor",
+        )
+    fig.update_layout(
+        title="Battery state of charge",
+        xaxis_title="step",
+        yaxis_title="SoC (fraction)",
+        yaxis_range=[0, 1],
+    )
     return fig
 
 
@@ -195,8 +284,11 @@ def dispatch_timeline(decisions):
     fig.add_trace(go.Scatter(x=xs, y=export, mode="lines", name="export (onshore)"))
     fig.add_trace(go.Scatter(x=xs, y=battery, mode="lines", name="battery (+chg/-dis)"))
     fig.add_trace(go.Scatter(x=xs, y=curtailed, mode="lines", name="curtailed"))
-    fig.update_layout(title="Dispatch timeline (store / export / curtail)",
-                      xaxis_title="step", yaxis_title="power (kW)")
+    fig.update_layout(
+        title="Dispatch timeline (store / export / curtail)",
+        xaxis_title="step",
+        yaxis_title="power (kW)",
+    )
     return fig
 
 
@@ -204,12 +296,18 @@ def energy_yield_panel(steps, dt_h):
     """Where the generated energy went over the run (MWh) — the yield breakdown."""
     t = energy_totals(steps, dt_h)
     cats = ["Delivered onshore", "Net stored", "Battery loss", "Grid loss", "Curtailed"]
-    vals = [t["delivered"], t["stored_delta"], t["battery_loss"],
-            t["grid_loss"], t["curtailed"]]
+    vals = [
+        t["delivered"],
+        t["stored_delta"],
+        t["battery_loss"],
+        t["grid_loss"],
+        t["curtailed"],
+    ]
     mwh = [v / 1000.0 for v in vals]
     colors = ["#2ca02c", "#1f77b4", "#ff7f0e", "#ff7f0e", "#d62728"]
     fig = go.Figure(go.Bar(x=cats, y=mwh, marker_color=colors))
     fig.update_layout(
         title=f"Energy yield breakdown ({t['turbine'] / 1000.0:.1f} MWh generated)",
-        yaxis_title="energy (MWh)")
+        yaxis_title="energy (MWh)",
+    )
     return fig

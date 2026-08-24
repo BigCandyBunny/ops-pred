@@ -5,6 +5,7 @@ thermals) plus a failure logbook, with a pre-failure degradation ramp injected o
 the component's signal. Returns *unlabelled* SCADA + logbook; the horizon-labelling
 join lives in data.py. Lets Case B be built and demoed without the EDP download.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -26,8 +27,12 @@ def test_scada_conforms_to_schema():
 
 
 def test_logbook_has_turbine_component_timestamp():
-    _, log = synthetic_farm(turbines=("T07",), days=20, seed=1,
-                            failures=[("T07", Component.GENERATOR_BEARING, 15)])
+    _, log = synthetic_farm(
+        turbines=("T07",),
+        days=20,
+        seed=1,
+        failures=[("T07", Component.GENERATOR_BEARING, 15)],
+    )
     assert set(["turbine_id", "component", TIMESTAMP]).issubset(log.columns)
     assert len(log) == 1
     assert log.iloc[0]["turbine_id"] == "T07"
@@ -35,8 +40,9 @@ def test_logbook_has_turbine_component_timestamp():
 
 
 def test_row_count_matches_turbines_times_samples():
-    scada, _ = synthetic_farm(turbines=("T01", "T06", "T07"), days=3,
-                              freq_min=10, seed=1)
+    scada, _ = synthetic_farm(
+        turbines=("T01", "T06", "T07"), days=3, freq_min=10, seed=1
+    )
     per_turbine = 3 * 24 * 6  # 3 days * 24h * 6 samples/h
     assert len(scada) == 3 * per_turbine
 
@@ -69,8 +75,12 @@ def test_timestamps_monotonic_per_turbine():
 
 def test_injected_failure_elevates_its_signal_before_failure():
     fail_day = 18
-    scada, log = synthetic_farm(turbines=("T07",), days=25, seed=5,
-                                failures=[("T07", Component.GEARBOX, fail_day)])
+    scada, log = synthetic_farm(
+        turbines=("T07",),
+        days=25,
+        seed=5,
+        failures=[("T07", Component.GEARBOX, fail_day)],
+    )
     sig = DEGRADATION_SIGNAL[Component.GEARBOX]
     t = scada[TIMESTAMP]
     fail_ts = log.iloc[0][TIMESTAMP]

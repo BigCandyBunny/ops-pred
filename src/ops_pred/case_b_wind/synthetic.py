@@ -9,6 +9,7 @@ Returns *unlabelled* (scada, logbook); the horizon-labelling join lives in
 data.py, so the same labelling logic serves real and synthetic data. Deterministic
 per ``seed``. A development/demo stand-in for the EDP Open Data dataset.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -53,9 +54,12 @@ def _turbine_scada(rng, n, freq_min, start, turbine_failures):
     power = np.clip(_power_curve(wind) + rng.normal(0, 20.0, n), 0.0, None)
     load = power / _RATED_POWER  # 0..1 thermal driver
 
-    rotor_rpm = np.clip(6.0 + 10.0 * np.minimum(wind / _RATED, 1.0)
-                        + rng.normal(0, 0.3, n), 0, None)
-    pitch = np.where(wind > _RATED, (wind - _RATED) * 2.0, 0.0) + np.abs(rng.normal(0, 0.5, n))
+    rotor_rpm = np.clip(
+        6.0 + 10.0 * np.minimum(wind / _RATED, 1.0) + rng.normal(0, 0.3, n), 0, None
+    )
+    pitch = np.where(wind > _RATED, (wind - _RATED) * 2.0, 0.0) + np.abs(
+        rng.normal(0, 0.5, n)
+    )
     ambient = 10.0 + 6.0 * np.sin(2 * np.pi * hours / 24.0) + rng.normal(0, 0.8, n)
 
     def thermal(base_rise, noise):
@@ -85,16 +89,22 @@ def _turbine_scada(rng, n, freq_min, start, turbine_failures):
         lo = max(0, f_idx - ramp_len)
         ramp = np.linspace(0.0, 1.0, f_idx - lo)
         if component is Component.HYDRAULIC_GROUP:
-            signals[sig][lo:f_idx] -= 60.0 * ramp   # pressure sags toward failure
+            signals[sig][lo:f_idx] -= 60.0 * ramp  # pressure sags toward failure
         else:
-            signals[sig][lo:f_idx] += 30.0 * ramp   # thermals run hot toward failure
+            signals[sig][lo:f_idx] += 30.0 * ramp  # thermals run hot toward failure
 
     ts = pd.date_range(start=start, periods=n, freq=f"{freq_min}min")
     return ts, signals
 
 
-def synthetic_farm(turbines=("T01", "T06", "T07"), days=30, freq_min=10, seed=0,
-                   failures=None, start="2017-01-01"):
+def synthetic_farm(
+    turbines=("T01", "T06", "T07"),
+    days=30,
+    freq_min=10,
+    seed=0,
+    failures=None,
+    start="2017-01-01",
+):
     """Generate (scada, logbook) for a synthetic wind farm.
 
     Args:
@@ -121,8 +131,9 @@ def synthetic_farm(turbines=("T01", "T06", "T07"), days=30, freq_min=10, seed=0,
         for comp, f_idx in by_turbine.get(tid, []):
             if f_idx >= n:
                 continue  # failure outside the generated span -> not logged here
-            log_rows.append({"turbine_id": tid, "component": int(comp),
-                             TIMESTAMP: ts[f_idx]})
+            log_rows.append(
+                {"turbine_id": tid, "component": int(comp), TIMESTAMP: ts[f_idx]}
+            )
 
     scada = pd.concat(scada_blocks, ignore_index=True)
     logbook = pd.DataFrame(log_rows, columns=["turbine_id", "component", TIMESTAMP])

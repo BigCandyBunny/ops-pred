@@ -13,6 +13,7 @@ Windows are built per turbine (never spanning two turbines), and EXCLUDED window
 (machine down/recovering) are dropped. Splits are by turbine to avoid leaking a
 failure's pre-failure cluster across train and test.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -48,10 +49,16 @@ from ops_pred.case_b_wind.features import (
 )
 
 
-def _labelled(turbines=("T07",), days=20, seed=1,
-              failures=(("T07", Component.GEARBOX, 15),), horizon=48.0):
-    scada, log = synthetic_farm(turbines=turbines, days=days, seed=seed,
-                                failures=list(failures))
+def _labelled(
+    turbines=("T07",),
+    days=20,
+    seed=1,
+    failures=(("T07", Component.GEARBOX, 15),),
+    horizon=48.0,
+):
+    scada, log = synthetic_farm(
+        turbines=turbines, days=days, seed=seed, failures=list(failures)
+    )
     scada = filter_operational(scada)
     return label_scada(scada, log, horizon_hours=horizon)
 
@@ -107,8 +114,9 @@ def test_make_features_carries_labels_and_keys():
 
 
 def test_make_features_does_not_span_turbines():
-    labelled = _labelled(turbines=("T01", "T07"), days=10,
-                         failures=(("T07", Component.GEARBOX, 7),))
+    labelled = _labelled(
+        turbines=("T01", "T07"), days=10, failures=(("T07", Component.GEARBOX, 7),)
+    )
     window, step = 12, 1
     feat = make_features(labelled, window=window, step=step, dropna=False)
     # per-turbine window count = sum_t (n_t - window + 1); never mixes turbines
@@ -171,9 +179,14 @@ def test_split_xy_returns_feature_matrix_and_labels():
 
 
 def test_split_by_turbine_is_disjoint_and_complete():
-    labelled = _labelled(turbines=("T01", "T06", "T07"), days=10,
-                         failures=(("T06", Component.GEARBOX, 7),
-                                   ("T07", Component.GENERATOR_BEARING, 7)))
+    labelled = _labelled(
+        turbines=("T01", "T06", "T07"),
+        days=10,
+        failures=(
+            ("T06", Component.GEARBOX, 7),
+            ("T07", Component.GENERATOR_BEARING, 7),
+        ),
+    )
     feat = make_features(labelled, window=12, step=3)
     train, test = split_by_turbine(feat, test_turbines=("T07",))
     assert set(test[TURBINE_COL].unique()) == {"T07"}

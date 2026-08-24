@@ -7,6 +7,7 @@ schema, so it is pure and dependency-light.
 
 Refs: petrobras/3W; 3W Dataset 2.0.0 (arXiv:2507.01048).
 """
+
 import pytest
 
 from ops_pred.case_a_wells.schema import (

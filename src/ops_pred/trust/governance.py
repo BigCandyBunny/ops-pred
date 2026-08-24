@@ -12,6 +12,7 @@ uncovered requirements — the workshop governance panel and a compliance gap ch
 in one. Clause numbers are the standard article / system-requirement references;
 treat them as a defensible starting map, not formal legal advice.
 """
+
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -54,30 +55,90 @@ def _req(id, framework, clause, title):
 # --- requirement registry ----------------------------------------------------
 _ALL = (
     _req("EU_AI_ACT.ART_9", Framework.EU_AI_ACT, "Art. 9", "Risk management system"),
-    _req("EU_AI_ACT.ART_12", Framework.EU_AI_ACT, "Art. 12", "Record-keeping (automatic logging)"),
-    _req("EU_AI_ACT.ART_13", Framework.EU_AI_ACT, "Art. 13", "Transparency & information to deployers"),
+    _req(
+        "EU_AI_ACT.ART_12",
+        Framework.EU_AI_ACT,
+        "Art. 12",
+        "Record-keeping (automatic logging)",
+    ),
+    _req(
+        "EU_AI_ACT.ART_13",
+        Framework.EU_AI_ACT,
+        "Art. 13",
+        "Transparency & information to deployers",
+    ),
     _req("EU_AI_ACT.ART_14", Framework.EU_AI_ACT, "Art. 14", "Human oversight"),
-    _req("EU_AI_ACT.ART_15", Framework.EU_AI_ACT, "Art. 15", "Accuracy, robustness & cybersecurity"),
+    _req(
+        "EU_AI_ACT.ART_15",
+        Framework.EU_AI_ACT,
+        "Art. 15",
+        "Accuracy, robustness & cybersecurity",
+    ),
     _req("EU_AI_ACT.ART_72", Framework.EU_AI_ACT, "Art. 72", "Post-market monitoring"),
-    _req("NIS2.ART_21", Framework.NIS2, "Art. 21", "Cybersecurity risk-management measures"),
+    _req(
+        "NIS2.ART_21",
+        Framework.NIS2,
+        "Art. 21",
+        "Cybersecurity risk-management measures",
+    ),
     _req("NIS2.ART_23", Framework.NIS2, "Art. 23", "Incident reporting obligations"),
-    _req("IEC_62443.SR_2_1", Framework.IEC_62443, "SR 2.1", "Authorization enforcement (use control)"),
+    _req(
+        "IEC_62443.SR_2_1",
+        Framework.IEC_62443,
+        "SR 2.1",
+        "Authorization enforcement (use control)",
+    ),
     _req("IEC_62443.SR_2_8", Framework.IEC_62443, "SR 2.8", "Auditable events"),
     # SR 2.12 (Non-repudiation) intentionally NOT claimed: the audit chain is an
     # unkeyed hash chain (tamper-evident given a trusted writer), which does not
     # provide non-repudiation. Add it back only when entries are cryptographically
     # signed with an out-of-band key.
-    _req("IEC_62443.SR_3_4", Framework.IEC_62443, "SR 3.4", "Software & information integrity"),
+    _req(
+        "IEC_62443.SR_3_4",
+        Framework.IEC_62443,
+        "SR 3.4",
+        "Software & information integrity",
+    ),
     _req("IEC_62443.SR_6_2", Framework.IEC_62443, "SR 6.2", "Continuous monitoring"),
     # IEC 61400 (wind-turbine) — added for Case B (offshore-wind system).
-    _req("IEC_61400.PART_25", Framework.IEC_61400, "61400-25", "SCADA monitoring & data exchange"),
-    _req("IEC_61400.CMS", Framework.IEC_61400, "61400-4 / CMS", "Drivetrain condition monitoring"),
-    _req("IEC_61400.PROTECT", Framework.IEC_61400, "61400-1", "Protective shutdown / load reduction on fault"),
+    _req(
+        "IEC_61400.PART_25",
+        Framework.IEC_61400,
+        "61400-25",
+        "SCADA monitoring & data exchange",
+    ),
+    _req(
+        "IEC_61400.CMS",
+        Framework.IEC_61400,
+        "61400-4 / CMS",
+        "Drivetrain condition monitoring",
+    ),
+    _req(
+        "IEC_61400.PROTECT",
+        Framework.IEC_61400,
+        "61400-1",
+        "Protective shutdown / load reduction on fault",
+    ),
     # Grid code (EU RfG / connection) — export & availability obligations (Case B).
-    _req("GRID_CODE.LFSM_O", Framework.GRID_CODE, "RfG Art. 13", "Over-frequency active-power reduction (LFSM-O)"),
-    _req("GRID_CODE.RAMP", Framework.GRID_CODE, "Connection code", "Active-power ramp-rate limit"),
+    _req(
+        "GRID_CODE.LFSM_O",
+        Framework.GRID_CODE,
+        "RfG Art. 13",
+        "Over-frequency active-power reduction (LFSM-O)",
+    ),
+    _req(
+        "GRID_CODE.RAMP",
+        Framework.GRID_CODE,
+        "Connection code",
+        "Active-power ramp-rate limit",
+    ),
     _req("GRID_CODE.VOLTAGE", Framework.GRID_CODE, "RfG", "Voltage-range operation"),
-    _req("GRID_CODE.AVAILABILITY", Framework.GRID_CODE, "Connection agreement", "Export availability & curtailment reporting"),
+    _req(
+        "GRID_CODE.AVAILABILITY",
+        Framework.GRID_CODE,
+        "Connection agreement",
+        "Export availability & curtailment reporting",
+    ),
 )
 REQUIREMENTS = {r.id: r for r in _ALL}
 
@@ -92,8 +153,7 @@ MAPPINGS = (
     ),
     ControlMapping(
         "audit",
-        ("EU_AI_ACT.ART_12", "NIS2.ART_23", "IEC_62443.SR_2_8",
-         "IEC_62443.SR_3_4"),
+        ("EU_AI_ACT.ART_12", "NIS2.ART_23", "IEC_62443.SR_2_8", "IEC_62443.SR_3_4"),
         "Hash-chained append-only log gives tamper-evident record-keeping, "
         "integrity, and the evidence trail for incident reporting (non-repudiation "
         "would require signed entries — not yet claimed).",
@@ -126,8 +186,13 @@ MAPPINGS = (
     ),
     ControlMapping(
         "ems",
-        ("GRID_CODE.LFSM_O", "GRID_CODE.RAMP", "GRID_CODE.VOLTAGE",
-         "GRID_CODE.AVAILABILITY", "IEC_61400.PROTECT"),
+        (
+            "GRID_CODE.LFSM_O",
+            "GRID_CODE.RAMP",
+            "GRID_CODE.VOLTAGE",
+            "GRID_CODE.AVAILABILITY",
+            "IEC_61400.PROTECT",
+        ),
         "Gated supervisory dispatch enforces grid-code export limits (over-frequency "
         "reduction, ramp-rate, voltage-range operation), curtails to preserve and "
         "report availability, and ties PdM risk into protective curtailment.",

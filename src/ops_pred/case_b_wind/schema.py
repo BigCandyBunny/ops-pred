@@ -16,6 +16,7 @@ and edition-specific; the data loader maps them onto these canonical names.
 
 Refs: EDP Open Data (edp.com/en/innovation/data); OpenWindSCADA.
 """
+
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
@@ -24,18 +25,18 @@ TURBINE_COL = "turbine_id"
 
 # curated 10-minute SCADA signals (canonical names; units in comments)
 SIGNALS = (
-    "wind_speed",               # m/s
-    "power",                    # kW (active power)
-    "rotor_rpm",                # rpm
-    "gearbox_oil_temp",         # degC
-    "gearbox_bearing_temp",     # degC
-    "generator_bearing_temp",   # degC
-    "generator_winding_temp",   # degC
-    "nacelle_temp",             # degC
-    "ambient_temp",             # degC
-    "transformer_temp",         # degC
-    "hydraulic_pressure",       # bar
-    "pitch_angle",              # deg
+    "wind_speed",  # m/s
+    "power",  # kW (active power)
+    "rotor_rpm",  # rpm
+    "gearbox_oil_temp",  # degC
+    "gearbox_bearing_temp",  # degC
+    "generator_bearing_temp",  # degC
+    "generator_winding_temp",  # degC
+    "nacelle_temp",  # degC
+    "ambient_temp",  # degC
+    "transformer_temp",  # degC
+    "hydraulic_pressure",  # bar
+    "pitch_angle",  # deg
 )
 
 REQUIRED_COLUMNS = (TIMESTAMP, TURBINE_COL, *SIGNALS)

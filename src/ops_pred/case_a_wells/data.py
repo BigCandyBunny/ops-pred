@@ -12,6 +12,7 @@ label), tolerating the realities the synthetic fixture doesn't have:
 otherwise falls back to the synthetic generator, so the app and tests run with or
 without the multi-GB download. The real 3W layout is ``<root>/<class>/<inst>.parquet``.
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -89,8 +90,9 @@ def load_instance(path, label_column=LABEL_COL, dropna_labels=True, validate=Tru
 
     out = pd.DataFrame({TIMESTAMP: raw[TIMESTAMP].to_numpy()})
     for sensor in SENSORS:
-        out[sensor] = (raw[sensor].to_numpy(dtype=float)
-                       if sensor in raw.columns else np.nan)
+        out[sensor] = (
+            raw[sensor].to_numpy(dtype=float) if sensor in raw.columns else np.nan
+        )
     out[LABEL_COL] = raw[LABEL_COL].to_numpy()
     out = out[list(REQUIRED_COLUMNS)]
 
@@ -115,8 +117,9 @@ def load_instances(root=DATA_ROOT, classes=None, limit=None, **kwargs):
     return [load_instance(p, **kwargs) for p in paths]
 
 
-def load_or_synthetic(root=DATA_ROOT, faults=None, seed=0, classes=None,
-                      limit=None, **synth_kwargs):
+def load_or_synthetic(
+    root=DATA_ROOT, faults=None, seed=0, classes=None, limit=None, **synth_kwargs
+):
     """Real instances if present under ``root``, else synthetic fallback frames."""
     if is_real_data_available(root):
         return load_instances(root, classes=classes, limit=limit)

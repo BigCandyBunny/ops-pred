@@ -13,6 +13,7 @@ and what arrives onshore, after, in priority order:
 
 The binding constraint is reported for traceability. Pure, UI-agnostic, provenance "S".
 """
+
 import math
 from dataclasses import dataclass
 
@@ -24,23 +25,27 @@ PROVENANCE = Provenance.SYNTHETIC
 @dataclass(frozen=True)
 class GridParams:
     export_capacity_kw: float = 3_000.0
-    converter_loss_frac: float = 0.02          # fixed converter loss, fraction of P
+    converter_loss_frac: float = 0.02  # fixed converter loss, fraction of P
     resistive_loss_frac_at_rated: float = 0.03  # I²R loss at rated power, fraction
     max_ramp_kw_per_step: float = 1_000.0
     # frequency curtailment
     nominal_freq_hz: float = 50.0
-    freq_band_hz: float = 0.2                  # dead-band around nominal
-    freq_zero_hz: float = 0.5                  # Hz above the band where export -> 0
+    freq_band_hz: float = 0.2  # dead-band around nominal
+    freq_zero_hz: float = 0.5  # Hz above the band where export -> 0
     # voltage curtailment
     nominal_voltage_pu: float = 1.0
     voltage_band_pu: float = 0.10
-    voltage_zero_pu: float = 0.10              # pu beyond the band where export -> 0
+    voltage_zero_pu: float = 0.10  # pu beyond the band where export -> 0
 
     def __post_init__(self):
         if self.export_capacity_kw <= 0:
-            raise ValueError(f"export_capacity_kw must be > 0, got {self.export_capacity_kw}")
+            raise ValueError(
+                f"export_capacity_kw must be > 0, got {self.export_capacity_kw}"
+            )
         if not 0.0 <= self.converter_loss_frac < 1.0:
-            raise ValueError(f"converter_loss_frac must be in [0, 1), got {self.converter_loss_frac}")
+            raise ValueError(
+                f"converter_loss_frac must be in [0, 1), got {self.converter_loss_frac}"
+            )
         if not 0.0 <= self.resistive_loss_frac_at_rated < 1.0:
             raise ValueError("resistive_loss_frac_at_rated must be in [0, 1)")
         if self.converter_loss_frac + self.resistive_loss_frac_at_rated >= 1.0:
@@ -63,10 +68,10 @@ class GridConditions:
 
 @dataclass(frozen=True)
 class GridStep:
-    accepted_kw: float            # power exported onto the link after all constraints
-    delivered_kw: float           # power arriving onshore after losses
-    loss_kw: float                # transmission loss
-    curtailed_kw: float           # requested - accepted (constraint-limited)
+    accepted_kw: float  # power exported onto the link after all constraints
+    delivered_kw: float  # power arriving onshore after losses
+    loss_kw: float  # transmission loss
+    curtailed_kw: float  # requested - accepted (constraint-limited)
     binding_constraint: str | None  # 'capacity'|'frequency'|'voltage'|'ramp'|None
     provenance: Provenance = PROVENANCE
 
@@ -96,18 +101,25 @@ class Grid:
 
     def _loss(self, accepted):
         p = self.params
-        resistive = p.resistive_loss_frac_at_rated * accepted * (
-            accepted / p.export_capacity_kw
+        resistive = (
+            p.resistive_loss_frac_at_rated
+            * accepted
+            * (accepted / p.export_capacity_kw)
         )
         return p.converter_loss_frac * accepted + resistive
 
     def step(self, request_kw, dt_h, conditions, prev_export_kw, max_export_kw=None):
         p = self.params
-        if not (math.isfinite(request_kw) and math.isfinite(prev_export_kw)
-                and math.isfinite(conditions.frequency_hz)
-                and math.isfinite(conditions.voltage_pu)):
-            raise ValueError("grid.step inputs (request, prev_export, frequency, "
-                             "voltage) must all be finite")
+        if not (
+            math.isfinite(request_kw)
+            and math.isfinite(prev_export_kw)
+            and math.isfinite(conditions.frequency_hz)
+            and math.isfinite(conditions.voltage_pu)
+        ):
+            raise ValueError(
+                "grid.step inputs (request, prev_export, frequency, "
+                "voltage) must all be finite"
+            )
         request = max(0.0, request_kw)
         prev_export_kw = max(0.0, prev_export_kw)  # a negative seed can't drive export
         ceiling, ceiling_label = self._availability(conditions)
@@ -126,9 +138,9 @@ class Grid:
         accepted = min(ramped, ceiling)
 
         if accepted < ramped - 1e-9:
-            binding = ceiling_label          # availability overrode (incl. forced shed)
+            binding = ceiling_label  # availability overrode (incl. forced shed)
         elif abs(ramped - request) > 1e-9:
-            binding = "ramp"                 # change-rate limited above/below request
+            binding = "ramp"  # change-rate limited above/below request
         else:
             binding = None
 

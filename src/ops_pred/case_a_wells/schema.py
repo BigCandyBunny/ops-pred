@@ -12,6 +12,7 @@ Sensor set: the classic 8 instrumented variables used by the 3W ML baselines.
 3W 2.0 expands to 27 variables and adds class 9; reconcile with the real parquet
 at the data-loader stage. Refs: petrobras/3W; 3W Dataset 2.0.0 (arXiv:2507.01048).
 """
+
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -19,14 +20,14 @@ TIMESTAMP = "timestamp"
 LABEL_COL = "class"
 
 SENSORS = (
-    "P-PDG",        # pressure at the permanent downhole gauge [Pa]
-    "P-TPT",        # pressure at the temperature/pressure transducer [Pa]
-    "T-TPT",        # temperature at the TPT [degC]
-    "P-MON-CKP",    # upstream pressure of the production choke (PCK) [Pa]
-    "T-JUS-CKP",    # downstream temperature of the production choke [degC]
-    "P-JUS-CKGL",   # downstream pressure of the gas-lift choke [Pa]
-    "T-JUS-CKGL",   # downstream temperature of the gas-lift choke [degC]
-    "QGL",          # gas-lift flow rate [m3/s]
+    "P-PDG",  # pressure at the permanent downhole gauge [Pa]
+    "P-TPT",  # pressure at the temperature/pressure transducer [Pa]
+    "T-TPT",  # temperature at the TPT [degC]
+    "P-MON-CKP",  # upstream pressure of the production choke (PCK) [Pa]
+    "T-JUS-CKP",  # downstream temperature of the production choke [degC]
+    "P-JUS-CKGL",  # downstream pressure of the gas-lift choke [Pa]
+    "T-JUS-CKGL",  # downstream temperature of the gas-lift choke [degC]
+    "QGL",  # gas-lift flow rate [m3/s]
 )
 
 REQUIRED_COLUMNS = (TIMESTAMP, *SENSORS, LABEL_COL)

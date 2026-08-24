@@ -10,6 +10,7 @@ Two trust mechanisms:
   (``conformal_half_width`` / ``conformal_interval``) gives a distribution-free, finite-sample
   coverage guarantee from held-out residuals, validated by ``empirical_coverage``.
 """
+
 import math
 import warnings
 from dataclasses import dataclass
@@ -82,9 +83,7 @@ def expected_calibration_error(confidences, outcomes, n_bins=10):
     total = sum(b.count for b in bins)
     if total == 0:
         return 0.0
-    return sum(
-        (b.count / total) * abs(b.mean_confidence - b.accuracy) for b in bins
-    )
+    return sum((b.count / total) * abs(b.mean_confidence - b.accuracy) for b in bins)
 
 
 # ------------------------------------------------------- temperature scaling
@@ -117,9 +116,9 @@ class TemperatureScaler:
         # never do worse than the uncalibrated model. The range must be wide enough
         # that a genuinely overconfident model isn't capped (the old 31.6 ceiling
         # left such models miscalibrated).
-        candidates = np.concatenate([
-            np.logspace(np.log10(_T_GRID_LO), np.log10(_T_GRID_HI), 600), [1.0]
-        ])
+        candidates = np.concatenate(
+            [np.logspace(np.log10(_T_GRID_LO), np.log10(_T_GRID_HI), 600), [1.0]]
+        )
         best_t, best_loss = 1.0, math.inf
         for t in candidates:
             loss = _bce(_sigmoid(logits / t), labels)
@@ -134,7 +133,8 @@ class TemperatureScaler:
                 f"TemperatureScaler optimum pinned to the upper grid boundary "
                 f"(T={best_t:.1f}); the model may remain overconfident and "
                 f"calibration is incomplete.",
-                UserWarning, stacklevel=2,
+                UserWarning,
+                stacklevel=2,
             )
         return self
 

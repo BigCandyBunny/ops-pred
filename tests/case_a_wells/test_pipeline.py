@@ -4,6 +4,7 @@ build_case_a runs data -> features -> model -> agent -> figures and returns a
 CaseAResult the Streamlit app simply displays. This is the seam that lets us
 smoke-test the whole Case A flow without a browser.
 """
+
 import plotly.graph_objects as go
 
 from ops_pred.case_a_wells.pipeline import CaseAResult, build_case_a
@@ -11,8 +12,13 @@ from ops_pred.case_a_wells.roi import RoiAssumptions, RoiMetrics
 from ops_pred.trust.governance import ComplianceReport
 
 FIGURE_KEYS = {
-    "sensor_stream", "feature_trend", "shap_drivers",
-    "reliability", "drift_bars", "gate_timeline", "roi_panel",
+    "sensor_stream",
+    "feature_trend",
+    "shap_drivers",
+    "reliability",
+    "drift_bars",
+    "gate_timeline",
+    "roi_panel",
 }
 
 
@@ -54,7 +60,10 @@ def test_pipeline_surfaces_decision_window_counts():
 
 
 def test_roi_flows_through_with_custom_assumptions():
-    res = build_case_a(root="data/raw/__absent__", seed=0,
-                       assumptions=RoiAssumptions(detection_rate=0.9))
+    res = build_case_a(
+        root="data/raw/__absent__",
+        seed=0,
+        assumptions=RoiAssumptions(detection_rate=0.9),
+    )
     assert isinstance(res.roi_baseline, RoiMetrics)
     assert res.roi["annual_savings_eur"] > 0

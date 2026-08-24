@@ -6,6 +6,7 @@ horizon / EXCLUDED during the post-failure recovery window / HEALTHY otherwise,
 carrying the RUL target. Tested against the synthetic farm (no download needed);
 the real-parquet path is tested with a written fixture.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -33,8 +34,9 @@ from ops_pred.case_b_wind.data import (
 
 # --------------------------------------------------------------- horizon labelling
 def test_label_scada_marks_pre_failure_within_horizon():
-    scada, log = synthetic_farm(turbines=("T07",), days=20, seed=1,
-                                failures=[("T07", Component.GEARBOX, 15)])
+    scada, log = synthetic_farm(
+        turbines=("T07",), days=20, seed=1, failures=[("T07", Component.GEARBOX, 15)]
+    )
     labelled = label_scada(scada, log, horizon_hours=48.0)
     assert {HEALTH_STATE_COL, FAULT_COMPONENT_COL, RUL_COL}.issubset(labelled.columns)
 
@@ -49,8 +51,9 @@ def test_label_scada_marks_pre_failure_within_horizon():
 
 
 def test_label_scada_marks_healthy_far_before_failure():
-    scada, log = synthetic_farm(turbines=("T07",), days=20, seed=1,
-                                failures=[("T07", Component.GEARBOX, 15)])
+    scada, log = synthetic_farm(
+        turbines=("T07",), days=20, seed=1, failures=[("T07", Component.GEARBOX, 15)]
+    )
     labelled = label_scada(scada, log, horizon_hours=48.0)
     fail_ts = pd.Timestamp(log.iloc[0][TIMESTAMP])
     far = labelled[labelled[TIMESTAMP] < fail_ts - pd.Timedelta(days=5)]
@@ -58,12 +61,15 @@ def test_label_scada_marks_healthy_far_before_failure():
 
 
 def test_label_scada_excludes_recovery_window_after_failure():
-    scada, log = synthetic_farm(turbines=("T07",), days=20, seed=1,
-                                failures=[("T07", Component.GEARBOX, 10)])
+    scada, log = synthetic_farm(
+        turbines=("T07",), days=20, seed=1, failures=[("T07", Component.GEARBOX, 10)]
+    )
     labelled = label_scada(scada, log, horizon_hours=48.0, recovery_hours=24.0)
     fail_ts = pd.Timestamp(log.iloc[0][TIMESTAMP])
-    rec = labelled[(labelled[TIMESTAMP] >= fail_ts)
-                   & (labelled[TIMESTAMP] < fail_ts + pd.Timedelta(hours=24))]
+    rec = labelled[
+        (labelled[TIMESTAMP] >= fail_ts)
+        & (labelled[TIMESTAMP] < fail_ts + pd.Timedelta(hours=24))
+    ]
     assert (rec[HEALTH_STATE_COL] == HealthState.EXCLUDED.value).all()
 
 
@@ -101,12 +107,14 @@ def test_data_source_reflects_availability(tmp_path):
 def test_load_real_raises_clear_error_on_unaliased_columns(tmp_path):
     # real EDP parquet still carrying native column names -> a helpful ValueError
     # naming the missing canonical columns, not an opaque KeyError on stage.
-    raw = pd.DataFrame({
-        "Grd_Prod_Pwr_Avg": [1500.0],
-        "Amb_WindSpeed_Avg": [9.0],
-        TIMESTAMP: [pd.Timestamp("2017-01-01")],
-        TURBINE_COL: ["T01"],
-    })
+    raw = pd.DataFrame(
+        {
+            "Grd_Prod_Pwr_Avg": [1500.0],
+            "Amb_WindSpeed_Avg": [9.0],
+            TIMESTAMP: [pd.Timestamp("2017-01-01")],
+            TURBINE_COL: ["T01"],
+        }
+    )
     raw.to_parquet(tmp_path / "scada.parquet")
     assert is_real_data_available(tmp_path) is True
     with pytest.raises(ValueError, match="(?i)canonical|alias|missing"):
