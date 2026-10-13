@@ -5,3 +5,25 @@
 # that ran them before a push.
 [ci]
 gate = "make check"
+
+# The rest of the declaration, added 2026-10-13. Since that day guard.py refuses
+# a guard.toml that leaves a section out: a missing section switched its hook
+# off silently, and this file had been [ci]-only. See ~/.claude/house/enforcement.md.
+
+[tdd]
+# src/ops_pred is the library; apps/ and pages/ are the Streamlit surfaces.
+source = ["src", "apps", "pages"]
+
+[spec]
+# A behaviour-changing commit needs a sprint that is `Status: active` and whose
+# Decisions & learnings log was updated this session. No sprint exists yet:
+# create one with /sprint new and promote it before the first source edit.
+dir = "specs"
+# What changes NO behaviour, never a list of what counts as code.
+exempt = ["*.md", "specs/*", "tests/*", "test_*.py", "*_test.py", ".claude/*", ".gitignore"]
+
+[review]
+# `git push` carrying any of these needs a FINISHED adversary review this
+# session. Calibration, drift, the oversight ladder and the audit trail: the claims the workshop makes.
+paths = ["src/*"]
+agents = ["adversary"]
