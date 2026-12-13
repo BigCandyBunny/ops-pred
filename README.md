@@ -54,8 +54,8 @@ Docker is the only prerequisite. Nothing to configure, no credentials, no datase
 the app ships with a deterministic synthetic fixture and runs offline.
 
 ```bash
-git clone https://github.com/just-results/operations-predictive-mntnce.git
-cd operations-predictive-mntnce
+git clone https://github.com/BigCandyBunny/ops-pred.git
+cd ops-pred
 docker compose up
 ```
 
